@@ -4,7 +4,7 @@ Webbplatsen för **Refraim AB**. Fem sidor, helt statisk: ren HTML, ett litet sk
 
 | Sida | Adress | Fil |
 |---|---|---|
-| Startsida (vägvisaren) | `/` | `index.html` |
+| Startsida (AI-lager för kundtjänst) | `/` | `index.html` |
 | AI-gapet | `/ai-gapet` | `ai-gapet.html` |
 | Anbud till kommuner | `/anbud` | `anbud.html` |
 | Lokala nyheter | `/lokala-nyheter` | `lokala-nyheter.html` |
