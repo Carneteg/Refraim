@@ -23,7 +23,7 @@
 
   var CASES = [
     {
-      id: "ehandel", label: "E-handel",
+      id: "ehandel", sub: "Retur och återbetalning", label: "E-handel",
       meta: "ÄRENDE #51877 · INKOMMET 15:58 VIA CHATT",
       title: "Retur, jackan är för liten",
       sources: [
@@ -46,7 +46,7 @@
       time: "16:04"
     },
     {
-      id: "foretag", label: "Företag och abonnemang",
+      id: "foretag", sub: "Faktura och abonnemang", label: "Företag och abonnemang",
       meta: "ÄRENDE #48213 · INKOMMET 09:12 VIA E-POST",
       title: "Dubbeldebitering i november",
       sources: [
@@ -68,7 +68,7 @@
       time: "09:31"
     },
     {
-      id: "transport", label: "Transport och logistik",
+      id: "transport", sub: "Försenad sändning", label: "Transport och logistik",
       meta: "ÄRENDE #77140 · INKOMMET 07:46 VIA E-POST",
       title: "Försenad leverans, vill boka om",
       sources: [
@@ -91,7 +91,7 @@
       time: "07:52"
     },
     {
-      id: "industri", label: "Industri och grossist",
+      id: "industri", sub: "Orderstatus och certifikat", label: "Industri och grossist",
       meta: "ÄRENDE #30562 · INKOMMET 10:05 VIA E-POST",
       title: "Leveransdatum och certifikat",
       sources: [
@@ -114,7 +114,7 @@
       time: "10:11"
     },
     {
-      id: "bygg", label: "Bygg och installation",
+      id: "bygg", sub: "Flytta besök och faktura", label: "Bygg och installation",
       meta: "ÄRENDE #12988 · INKOMMET 13:20 VIA TELEFON",
       title: "Flytta besök och saknad faktura",
       sources: [
@@ -147,8 +147,12 @@
     var tabs = one("tabs"), current = null;
 
     function tabStyle(b, on) {
-      b.style.cssText = "font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 10px 18px; border-radius: 999px; " +
-        (on ? "background: #16191D; color: #FBFBF9; border: 1px solid #16191D" : "background: #FFFFFF; color: #16191D; border: 1px solid #B9BEC4");
+      b.style.cssText = "font: inherit; text-align: left; cursor: pointer; min-height: 84px; padding: 16px 18px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; transition: transform .1s; " +
+        (on ? "background: #16191D; color: #FBFBF9; border: 2px solid #16191D; box-shadow: 0 6px 18px rgba(22,25,29,.18)" : "background: #FFFFFF; color: #16191D; border: 2px solid #E8C07A");
+      var s = b.querySelector("[data-sub]");
+      if (s) s.style.color = on ? "#E8B46A" : "#6B4510";
+      var m = b.querySelector("[data-mark]");
+      if (m) m.textContent = on ? "✓ Vald" : "Visa exempel →";
     }
 
     function setDone(done) {
@@ -181,6 +185,7 @@
         return '<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px"><span><strong>' + esc(s[0]) + '</strong> · ' + esc(s[1]) + '</span>' +
           '<span data-demo="status" data-wait="' + (s[2] ? "1" : "0") + '" style="font-family: \'IBM Plex Mono\', monospace; font-size: 12px; color: #B9BEC4; white-space: nowrap">väntar</span></div>';
       }).join("");
+      var ch = one("chosen"); if (ch) ch.textContent = "· " + c.label.toUpperCase();
       one("doneText").textContent = "Godkänt av Sara L. " + c.time + " · loggat";
       setDone(false);
       tabs.querySelectorAll("button").forEach(function (b) {
@@ -196,9 +201,15 @@
       b.type = "button";
       b.setAttribute("role", "tab");
       b.setAttribute("data-id", c.id);
-      b.textContent = c.label;
+      b.innerHTML = '<span style="font-size: 18px; font-weight: 700; line-height: 1.2">' + esc(c.label) + '</span>' +
+        '<span data-sub style="font-size: 14px">' + esc(c.sub) + '</span>' +
+        '<span data-mark style="font-family: \'IBM Plex Mono\', monospace; font-size: 12px; margin-top: auto"></span>';
       b.addEventListener("click", function () {
         render(c);
+        if (window.innerWidth < 800) {
+          var panel = one("panel");
+          if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
         if (window.history && history.replaceState) {
           history.replaceState(null, "", "?bransch=" + c.id + "#demo");
         }
@@ -212,6 +223,7 @@
       var next = CASES[(i + (ev.key === "ArrowRight" ? 1 : n - 1)) % n];
       render(next);
       tabs.querySelector('[data-id="' + next.id + '"]').focus();
+      ev.preventDefault();
     });
 
     one("approve").addEventListener("click", function () { setDone(true); });
