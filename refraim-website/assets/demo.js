@@ -32,6 +32,7 @@
         ["BETALNING", "Betald med Klarna", "Faktura 20591 · 1 299 kr"]
       ],
       message: "\"Hej, jackan jag fick igår är för liten. Kan jag skicka tillbaka den och få pengarna tillbaka? Hittar inte heller kvittot.\"",
+      intent: ["Vill returnera skaljackan, order #100482", "Vill ha pengarna tillbaka", "Har tappat bort kvittot"],
       opts: [
        { t: "Retur med återbetalning", rec: true, chk: [["ok", "Köpt 12 dec, inom 30 dagars ångerrätt"], ["ok", "Inga tidigare returer"], ["ok", "Under 5 000 kr, ett godkännande räcker"]], eff: "Återbetalning 1 299 kr när varan kommit in",
          steps: [["Webbutik", "retur skapas för order #100482"], ["Frakt", "retursedel med QR-kod skickas"], ["Ekonomi", "kvitto 20591 bifogas i svaret"], ["Betalning", "återbetalning 1 299 kr när varan kommit in", true]],
@@ -63,6 +64,7 @@
         ["PRODUKTADMIN", "Ett aktivt abonnemang", "Bas, 40 licenser, månadsvis.<br>Ingen ändring i november."]
       ],
       message: "\"Hej, vi har fått två fakturor för november på samma belopp. Kan ni kontrollera och ta bort den ena? /Jonas\"",
+      intent: ["Två fakturor för november på samma belopp", "Vill att den ena tas bort", "Gäller fakturorna 10471 och 10482"],
       opts: [
        { t: "Kreditera faktura 10482", rec: true, chk: [["ok", "Samma belopp, period och abonnemang som 10471"], ["ok", "Ingen ändring i produktadmin"], ["ok", "Under 5 000 kr, ett godkännande räcker"]], eff: "Kreditnota 2 450 kr, ärendet löst",
          steps: [["Ekonomi", "kreditnota på 10482"], ["Ärendehantering", "svar skickas, status Löst"], ["CRM", "aktivitet på kundkortet"]],
@@ -94,6 +96,7 @@
         ["EKONOMI", "Fraktavgift 480 kr", "Avtalet ger kreditering vid försening"]
       ],
       message: "\"Vår leverans till Västerås skulle ha kommit igår och vår kund väntar. Var är den? Kan ni köra ut den i morgon förmiddag? /Peter\"",
+      intent: ["Sändningen till Västerås är försenad", "Vill veta var den är", "Önskar leverans i morgon förmiddag"],
       opts: [
        { t: "Boka om till i morgon och kreditera", rec: true, chk: [["ok", "Ledig plats på morgondagens tur 06:30"], ["ok", "Avtalet ger kreditering vid försening"], ["ok", "480 kr, under er gräns"]], eff: "Leverans 16 dec 08–12, kreditering 480 kr",
          steps: [["Transportsystem", "ny leveranstid 16 dec 08–12"], ["Spårning", "ny tid och spårlänk till mottagaren"], ["Ekonomi", "kreditering 480 kr på nästa faktura"], ["Ärendehantering", "avvikelse loggad, svar skickas"]],
@@ -125,6 +128,7 @@
         ["PRODUKTDATA", "Certifikat 3.1 finns", "Batch B-2291 · PDF, 2 sidor"]
       ],
       message: "\"Hej, vilket leveransdatum gäller för order 45120? Vi behöver minst 100 ventiler till på torsdag. Skicka gärna materialcertifikat och orderbekräftelse också. /Lina\"",
+      intent: ["Frågar om leveransdatum för order 45120", "Behöver minst 100 st till torsdag", "Vill ha certifikat och orderbekräftelse"],
       opts: [
        { t: "Dela ordern: 120 i dag, 80 senare", rec: true, chk: [["ok", "120 st plockbara i dag, kunden behöver 100"], ["ok", "Ramavtalet tillåter delleverans utan frakt"], ["ok", "Certifikat 3.1 finns för batchen"]], eff: "Framme torsdag, resten 19 dec",
          steps: [["Affärssystem", "order delas: 120 st i dag, 80 st 19 dec"], ["Lager", "plockorder för 120 st skapas"], ["Produktdata", "certifikat 3.1 bifogas"], ["Affärssystem", "ny orderbekräftelse skickas"]],
@@ -156,6 +160,7 @@
         ["EKONOMI", "Handpenning 5 000 kr", "Faktura skickad 1 dec<br>till gammal e-postadress"]
       ],
       message: "\"Montören skulle komma på torsdag men jag måste jobba. Går det att flytta till nästa vecka? Och jag har aldrig fått fakturan för handpenningen.\" (antecknat från samtal)",
+      intent: ["Vill flytta torsdagens installation", "Önskar en tid nästa vecka", "Har inte fått fakturan för handpenningen"],
       opts: [
        { t: "Flytta till tisdag 22 dec 08–12", rec: true, chk: [["ok", "Samma montör, Ali R., är ledig"], ["ok", "Kunden bad om nästa vecka"], ["ok", "Förfallodag kan flyttas 14 dagar enligt era regler"]], eff: "Nytt besök 22 dec, faktura skickas om",
          steps: [["Planering", "besök flyttas till tis 22 dec 08–12"], ["Arbetsorder", "montören får ny tid"], ["Ekonomi", "e-post uppdateras, faktura skickas om"], ["Ekonomi", "förfallodag flyttas 14 dagar"]],
@@ -195,7 +200,7 @@
     var timers = [];
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
-    function freshState() { return { qa: null, qaDone: {}, att: [], editing: false, sel: null, decision: null, reason: null, stepIdx: -1, pend: {}, open: null }; }
+    function freshState() { return { qa: null, qaDone: {}, att: [], editing: false, sel: null, typing: false, decision: null, reason: null, stepIdx: -1, pend: {}, open: null }; }
 
     /* ---------- vyer ---------- */
     function viewCase() {
@@ -210,7 +215,8 @@
       // underlag
       h += '<div style="display:flex;flex-wrap:wrap;gap:14px"><div style="flex:2 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">';
       c.sources.forEach(function (s) { h += '<div class="card" style="display:flex;flex-direction:column;gap:6px">' + tag(s[0]).replace('class="tag"', 'class="tag" style="align-self:flex-start"') + '<div style="font-size:17px;font-weight:600">' + esc(s[1]) + '</div><div style="font-size:14px;line-height:1.5;color:#464E57">' + s[2] + "</div></div>"; });
-      h += '</div><div class="card" style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:600">Kundens meddelande</div><div style="font-size:15px;line-height:1.55;color:#3A4149;background:#F6F7F8;border-radius:10px;padding:14px">' + esc(c.message) + "</div></div></div>";
+      h += '</div><div class="card" style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:600">Kundens meddelande</div><div style="font-size:15px;line-height:1.55;color:#3A4149;background:#F6F7F8;border-radius:10px;padding:14px">' + esc(c.message) + "</div>" +
+        '<div class="ai"><div style="display:flex;align-items:center;gap:8px"><span class="aib">AI</span><span style="font-size:14px;font-weight:700">AI har tolkat frågan</span></div>' + c.intent.map(function (x) { return '<div style="font-size:14px;line-height:1.4">· ' + esc(x) + "</div>"; }).join("") + "</div></div></div>";
 
       // beslutsstöd
       h += '<div class="dec"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><div><div class="mono" style="font-size:12px;letter-spacing:.06em;color:#6B4510">BESLUTSSTÖD</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Vad ska göras? Du väljer.</div></div><div style="font-size:14px;color:#464E57;max-width:420px">AI-lagret har kontrollerat underlaget mot era regler och tagit fram alternativ. Inget händer förrän du har valt och klickat Utför.</div></div><div class="opts">';
@@ -235,8 +241,9 @@
       }
       if (o) {
         h += '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch"><div class="card" style="flex:1 1 360px;display:flex;flex-direction:column;gap:10px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:600">' + (st.decision === "approved" ? "Skickat svar" : "Svar till kunden, skrivet för alternativ " + (st.sel + 1)) + "</div>" + (st.editing ? '<span class="mono" style="font-size:11px;color:#8A4A0B">SKRIV DIREKT I RUTAN</span>' : "") + "</div>" +
-          '<div data-reply contenteditable="' + (st.editing ? "true" : "false") + '" style="font-size:15px;line-height:1.55;color:#3A4149;border:1px dashed #B9BEC4;border-radius:10px;padding:14px">' + esc(st.replyText || o.reply) + "</div>";
+          '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:600">' + '<span style="display:inline-flex;align-items:center;gap:8px"><span class="aib">AI</span>' + (st.decision === "approved" ? "Skickat svar" : st.typing ? "AI skriver svaret…" : "AI-genererat svar för alternativ " + (st.sel + 1)) + "</span>" + "</div>" + (st.editing ? '<span class="mono" style="font-size:11px;color:#8A4A0B">SKRIV DIREKT I RUTAN</span>' : "") + "</div>" +
+          '<div data-reply contenteditable="' + (st.editing ? "true" : "false") + '" style="font-size:15px;line-height:1.55;color:#3A4149;border:1px dashed #B9BEC4;border-radius:10px;padding:14px">' + (st.typing ? "" : esc(st.replyText || o.reply)) + "</div>" +
+          (st.decision ? "" : '<div style="font-size:13px;color:#464E57">Skrivet av AI utifrån kundens fråga, underlaget och ert val. Du granskar och kan ändra innan det skickas.</div>');
         if (st.att.length) h += '<div style="display:flex;flex-wrap:wrap;gap:6px">' + st.att.map(function (a) { return '<span class="tag" style="background:#EEF0F2;color:#16191D;font-size:12px">Bilaga: ' + esc(a) + "</span>"; }).join("") + "</div>";
         h += "</div>";
         h += '<div style="flex:1 1 360px;background:#16191D;color:#FBFBF9;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">' +
@@ -250,7 +257,7 @@
           h += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;border-top:1px solid #2F353C;padding-top:8px"><span><strong>' + esc(s[0]) + "</strong> · " + esc(s[1]) + '</span><span class="mono ' + cls + '" style="font-size:12px;color:' + col + ';white-space:nowrap">' + txt + "</span></div>";
         });
         h += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;border-top:1px solid #2F353C;padding-top:8px"><span><strong>Kund</strong> · svaret skickas</span><span class="mono" style="font-size:12px;color:' + (st.decision === "approved" ? "#7FD3A0" : "#B9BEC4") + '">' + (st.decision === "approved" ? "skickat " + c.time : "väntar på dig") + "</span></div></div>";
-        if (!st.decision) {
+        if (!st.decision && !st.typing) {
           h += '<div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn pri" data-act="approve">Utför alternativ ' + (st.sel + 1) + '</button><button type="button" class="btn sec" data-act="edit">' + (st.editing ? "Klar med svaret" : "Ändra svaret") + '</button><button type="button" class="btn sec" data-act="unsel">Välj ett annat</button></div>';
           if (st.editing) h += '<div style="font-size:13px;color:#E8B46A">Skriv om svaret i rutan. Det du ändrar sparas och förbättrar nästa förslag.</div>';
         }
@@ -344,6 +351,17 @@
       draw();
     }
 
+    function typeReply() {
+      clearTimers(); st.typing = true; draw();
+      var full = c.opts[st.sel].reply, n = 0, el = panel.querySelector("[data-reply]");
+      (function tick() {
+        n = Math.min(full.length, n + 3);
+        if (el) el.textContent = full.slice(0, n) + (n < full.length ? "▍" : "");
+        if (n < full.length) timers.push(setTimeout(tick, 18));
+        else { st.typing = false; draw(); }
+      })();
+    }
+
     function approve() {
       st.decision = "running"; st.stepIdx = 0; st.editing = false; draw();
       var S = c.opts[st.sel].steps;
@@ -369,7 +387,7 @@
       if (d.try !== undefined) { view = "case"; st.qa = +d.try; draw(); panel.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       if (d.pend !== undefined) { st.open = st.open === +d.pend ? null : +d.pend; draw(); return; }
       if (d.pendok !== undefined) { st.pend[+d.pendok] = true; draw(); return; }
-      if (d.opt !== undefined) { if (st.decision === "running" || st.decision === "approved") return; st.sel = +d.opt; st.replyText = null; st.editing = false; st.decision = null; draw(); var x = panel.querySelector("[data-reply]"); if (x && window.innerWidth < 800) x.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if (d.opt !== undefined) { if (st.decision === "running" || st.decision === "approved") return; st.sel = +d.opt; st.replyText = null; st.editing = false; st.decision = null; typeReply(); var x = panel.querySelector("[data-reply]"); if (x && window.innerWidth < 800) x.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (d.act === "unsel") { st.sel = null; st.replyText = null; st.editing = false; draw(); return; }
       if (d.reason) { st.decision = "rejected"; st.reason = d.reason; draw(); return; }
       if (d.act === "approve") { var r = panel.querySelector("[data-reply]"); if (r && st.editing) st.replyText = r.textContent; approve(); return; }
