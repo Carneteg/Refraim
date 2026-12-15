@@ -1,10 +1,10 @@
 # refraim-website
 
-Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI-lager för kundtjänst. Ett AI-lager ligger ovanpå kundens befintliga system, samlar underlaget, tar fram alternativ och skriver ett svarsförslag. Handläggaren väljer och klickar Utför, och först då utför lagret stegen i systemen. Helt statisk: ren HTML, två små skript och bilder. Det finns inget byggsteg och inga beroenden. Besöksstatistik via Google Analytics 4 (`assets/analytics.js`, mätnings-ID G-JQCBX0WBBV) laddas bara efter samtycke i cookie-bannern; se `/integritet`. Dessutom cookiefri, realtidsnära totalstatistik via Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet).
+Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänst. Det är ett lager ovanpå kundens ärendesystem, kopplat till CRM, ekonomi, order och leverans. Det samlar kundens information och ärenden i en vy, föreslår beslut och kör de återkommande automatiseringarna. Varje åtgärd ställs in som Automatisk eller Kräver godkännande. Målgrupp på sajten är IT och CIO. Helt statisk: ren HTML, två små skript och bilder. Det finns inget byggsteg och inga beroenden. Besöksstatistik via Google Analytics 4 (`assets/analytics.js`, mätnings-ID G-JQCBX0WBBV) laddas bara efter samtycke i cookie-bannern; se `/integritet`. Dessutom cookiefri, realtidsnära totalstatistik via Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet).
 
 | Sida | Adress | Fil |
 |---|---|---|
-| Startsida (AI-lager för kundtjänst) | `/` | `index.html` |
+| Startsida (AI action layer för kundtjänst) | `/` | `index.html` |
 | Integritet och cookies | `/integritet` | `integritet.html` |
 | Sidan finns inte | – | `404.html` |
 
