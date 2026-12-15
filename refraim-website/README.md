@@ -16,6 +16,7 @@ Webbplatsen för **Refraim AB**. Fem sidor, helt statisk: ren HTML, ett litet sk
 ├── index.html, ai-gapet.html, anbud.html, lokala-nyheter.html, minglemingle.html, 404.html
 ├── assets/
 │   ├── site.js        # gissa-gapet-reglagen och formulären
+│   ├── demo.js        # exempelpanelen på startsidan med "Välj din bransch"
 │   └── img/           # porträtt, Minglemingle-bilder, delningsbild
 ├── favicon.svg
 ├── robots.txt, sitemap.xml
