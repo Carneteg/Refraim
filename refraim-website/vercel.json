@@ -3,7 +3,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/index", "destination": "/", "permanent": true }
+    { "source": "/index", "destination": "/", "permanent": true },
+    { "source": "/anbud", "destination": "/", "permanent": true },
+    { "source": "/lokala-nyheter", "destination": "/", "permanent": true },
+    { "source": "/minglemingle", "destination": "/", "permanent": true },
+    { "source": "/ai-gapet", "destination": "/", "permanent": true }
   ],
   "headers": [
     {
