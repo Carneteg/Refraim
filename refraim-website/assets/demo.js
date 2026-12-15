@@ -40,9 +40,9 @@
        { t: "Byt till storlek L", rec: false, chk: [["ok", "Storlek L finns i lager, 3 st"], ["ok", "Byte är gratis enligt era villkor"], ["warn", "Kunden bad om pengarna tillbaka"]], eff: "Ingen återbetalning, ny vara skickas",
          steps: [["Lager", "en jacka i storlek L reserveras"], ["Webbutik", "byte skapas, ny order utan kostnad"], ["Frakt", "retursedel för storlek M skickas"], ["Frakt", "storlek L skickas i dag"]],
          reply: "Hej Elin, tråkigt att jackan var för liten. Vill du hellre ha storlek L? Vi har skickat en retursedel för M och en jacka i L går iväg i dag, utan kostnad. Vill du hellre ha pengarna tillbaka löser vi det också. Kvittot finns bifogat. Mvh Sara" },
-       { t: "Erbjud presentkort med 10 % extra", rec: false, chk: [["ok", "Behåller intäkten i butiken"], ["warn", "Kostar 130 kr extra"], ["warn", "Kunden bad om pengarna tillbaka"]], eff: "Presentkort 1 429 kr i stället för återbetalning",
-         steps: [["Webbutik", "retur skapas för order #100482"], ["Frakt", "retursedel med QR-kod skickas"], ["Ekonomi", "presentkort 1 429 kr skapas när varan kommit in", true]],
-         reply: "Hej Elin, vi har skickat en retursedel till din e-post. Om du vill får du ett presentkort på 1 429 kr i stället för återbetalning, alltså 10 % extra. Säg till om du hellre vill ha pengarna tillbaka. Mvh Sara" }
+       { t: "Återbetala direkt, före returen", rec: false, chk: [["ok", "Trogen kund: 7 ordrar, 0 returer"], ["ok", "Kunden får pengarna i dag"], ["warn", "Pengarna går ut innan jackan är tillbaka"]], eff: "Återbetalning 1 299 kr i dag, jackan kommer i retur",
+         steps: [["Webbutik", "retur skapas för order #100482"], ["Frakt", "retursedel med QR-kod skickas"], ["Betalning", "återbetalning 1 299 kr till Klarna i dag"], ["Ekonomi", "kvitto 20591 bifogas i svaret"]],
+         reply: "Hej Elin, vi har skapat en retur och skickat en retursedel till din e-post. Eftersom du är en trogen kund betalar vi tillbaka 1 299 kr redan i dag, du behöver inte vänta tills paketet har kommit fram. Kvittot finns bifogat. Mvh Sara" }
       ],
       q: [
         { l: "Visa ordrar", k: "read", s: "Webbutik", r: [["#100482 · 12 dec", "Skaljacka Fjäll, M · 1 299 kr"], ["#100311 · 28 nov", "Ullstrumpor 3-pack · 249 kr"], ["#099870 · 3 okt", "Vandringskängor, 42 · 1 899 kr"]] },
@@ -195,9 +195,9 @@ ehandel: [
      { t: "Skicka grön med express + retursedel", rec: true, chk: [["ok", "Plockfel hos oss, kunden ska inte betala"], ["ok", "Express hinner före helgen"]], eff: "Grön framme fredag, svart kommer i retur",
        steps: [["Lager", "grön ryggsäck reserveras"], ["Webbutik", "ersättningsorder utan kostnad"], ["Frakt", "expressfrakt bokas"], ["Frakt", "retursedel för svart skickas"]],
        reply: "Hej Omar, förlåt för felet. En grön ryggsäck skickas med express i dag och är hos dig på fredag. Du har också fått en retursedel för den svarta. Mvh Sara" },
-     { t: "Behåll svart med 20 % rabatt", rec: false, chk: [["ok", "Ingen frakt fram och tillbaka"], ["!", "Kunden ville ha grön"]], eff: "180 kr tillbaka, ingen ny leverans",
-       steps: [["Betalning", "180 kr återbetalas"], ["Webbutik", "noteras på ordern"]],
-       reply: "Hej Omar, förlåt för felet. Vill du behålla den svarta får du 180 kr tillbaka. Vill du hellre ha den gröna skickar vi den direkt. Mvh Sara" }
+     { t: "Skicka grön med vanlig frakt + retursedel", rec: false, chk: [["ok", "Billigare för er"], ["!", "Framme måndag, efter helgen"], ["!", "Kunden behöver den till helgen"]], eff: "Grön framme måndag, svart kommer i retur",
+       steps: [["Lager", "grön ryggsäck reserveras"], ["Webbutik", "ersättningsorder utan kostnad"], ["Frakt", "vanlig frakt bokas"], ["Frakt", "retursedel för svart skickas"]],
+       reply: "Hej Omar, förlåt för felet. En grön ryggsäck skickas i dag och är hos dig på måndag. Du har också fått en retursedel för den svarta. Mvh Sara" }
    ] },
  { nr: "#51862", title: "Var är mitt paket?", who: "Lisa Berg", ch: "Chatt", at: "15:30", time: "16:07",
    message: "\"Hej! Jag har inte fått mitt paket än, det skulle komma i måndags. Vet ni var det är?\"",
@@ -207,9 +207,9 @@ ehandel: [
      { t: "Skicka spårlänk och ny tid", rec: true, chk: [["ok", "Paketet är på väg, ny tid 16 dec"], ["ok", "Inget att ersätta än"]], eff: "Kunden får spårlänk, ingen kostnad",
        steps: [["Frakt", "spårlänk hämtas"], ["Ärendehantering", "påminnelse 17 dec om paketet inte kommit"]],
        reply: "Hej Lisa, paketet är försenat hos PostNord men på väg. Ny beräknad leverans är i morgon, 16 december. Här är spårlänken. Kommer det inte hör vi av oss. Mvh Sara" },
-     { t: "Skicka nytt par direkt", rec: false, chk: [["ok", "Kunden får skorna snabbt"], ["!", "Två par ute samtidigt"]], eff: "Nytt par skickas, det första stoppas",
-       steps: [["Lager", "nytt par reserveras"], ["Frakt", "ny sändning bokas"], ["Frakt", "första sändningen stoppas"]],
-       reply: "Hej Lisa, paketet har fastnat hos PostNord. Vi skickar ett nytt par i dag, och du får en spårlänk så fort det har lämnat lagret. Mvh Sara" }
+     { t: "Kontakta fraktbolaget först", rec: false, chk: [["ok", "Bekräftar var paketet är"], ["!", "Spårningen visar redan ny tid"], ["!", "Kunden får vänta på svar"]], eff: "Fråga till PostNord, kunden får besked i morgon",
+       steps: [["Frakt", "efterlysning skickas till PostNord"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Lisa, tack för att du hörde av dig. Vi har frågat PostNord var ditt paket är och återkommer senast i morgon. Mvh Sara" }
    ] },
  { nr: "#51855", title: "Rabattkoden fungerade inte", who: "Anna Lindgren", ch: "E-post", at: "15:12", time: "16:08",
    message: "\"Jag försökte använda koden VINTER20 men den gick inte igenom. Kan ni dra av rabatten i efterhand?\"",
@@ -219,9 +219,9 @@ ehandel: [
      { t: "Återbetala 220 kr", rec: true, chk: [["ok", "Koden gällde varan och datumet"], ["ok", "Under er gräns för goodwill"]], eff: "220 kr tillbaka till kortet",
        steps: [["Betalning", "220 kr återbetalas"], ["Webbutik", "rabatten noteras på ordern"]],
        reply: "Hej Anna, koden borde ha fungerat. Vi har betalat tillbaka 220 kr till ditt kort, det syns inom 3–5 bankdagar. Mvh Sara" },
-     { t: "Ge presentkort på 250 kr", rec: false, chk: [["ok", "Pengarna stannar i butiken"], ["!", "Kunden bad om avdrag"]], eff: "Presentkort 250 kr",
-       steps: [["Ekonomi", "presentkort 250 kr skapas"]],
-       reply: "Hej Anna, koden borde ha fungerat. Som tack för tålamodet får du ett presentkort på 250 kr, det ligger i din e-post. Mvh Sara" }
+     { t: "Skicka till ekonomi för kontroll", rec: false, chk: [["ok", "Ekonomi ser varför koden nekades"], ["!", "Koden gällde redan enligt villkoren"], ["!", "Kunden får vänta 1–2 dagar"]], eff: "Ingen återbetalning nu",
+       steps: [["Ärendehantering", "ärendet tilldelas Ekonomi"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Anna, tack för att du hörde av dig. Vi har bett vår ekonomiavdelning kontrollera rabattkoden. Du får besked inom två arbetsdagar. Mvh Sara" }
    ] }
 ],
 foretag: [
