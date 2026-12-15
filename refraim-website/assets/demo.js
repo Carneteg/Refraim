@@ -40,9 +40,9 @@
        { t: "Byt till storlek L", rec: false, chk: [["ok", "Storlek L finns i lager, 3 st"], ["ok", "Byte är gratis enligt era villkor"], ["warn", "Kunden bad om pengarna tillbaka"]], eff: "Ingen återbetalning, ny vara skickas",
          steps: [["Lager", "en jacka i storlek L reserveras"], ["Webbutik", "byte skapas, ny order utan kostnad"], ["Frakt", "retursedel för storlek M skickas"], ["Frakt", "storlek L skickas i dag"]],
          reply: "Hej Elin, tråkigt att jackan var för liten. Vill du hellre ha storlek L? Vi har skickat en retursedel för M och en jacka i L går iväg i dag, utan kostnad. Vill du hellre ha pengarna tillbaka löser vi det också. Kvittot finns bifogat. Mvh Sara" },
-       { t: "Erbjud presentkort med 10 % extra", rec: false, chk: [["ok", "Behåller intäkten i butiken"], ["warn", "Kostar 130 kr extra"], ["warn", "Kunden bad om pengarna tillbaka"]], eff: "Presentkort 1 429 kr i stället för återbetalning",
-         steps: [["Webbutik", "retur skapas för order #100482"], ["Frakt", "retursedel med QR-kod skickas"], ["Ekonomi", "presentkort 1 429 kr skapas när varan kommit in", true]],
-         reply: "Hej Elin, vi har skickat en retursedel till din e-post. Om du vill får du ett presentkort på 1 429 kr i stället för återbetalning, alltså 10 % extra. Säg till om du hellre vill ha pengarna tillbaka. Mvh Sara" }
+       { t: "Återbetala direkt, före returen", rec: false, chk: [["ok", "Trogen kund: 7 ordrar, 0 returer"], ["ok", "Kunden får pengarna i dag"], ["warn", "Pengarna går ut innan jackan är tillbaka"]], eff: "Återbetalning 1 299 kr i dag, jackan kommer i retur",
+         steps: [["Webbutik", "retur skapas för order #100482"], ["Frakt", "retursedel med QR-kod skickas"], ["Betalning", "återbetalning 1 299 kr till Klarna i dag"], ["Ekonomi", "kvitto 20591 bifogas i svaret"]],
+         reply: "Hej Elin, vi har skapat en retur och skickat en retursedel till din e-post. Eftersom du är en trogen kund betalar vi tillbaka 1 299 kr redan i dag, du behöver inte vänta tills paketet har kommit fram. Kvittot finns bifogat. Mvh Sara" }
       ],
       q: [
         { l: "Visa ordrar", k: "read", s: "Webbutik", r: [["#100482 · 12 dec", "Skaljacka Fjäll, M · 1 299 kr"], ["#100311 · 28 nov", "Ullstrumpor 3-pack · 249 kr"], ["#099870 · 3 okt", "Vandringskängor, 42 · 1 899 kr"]] },
@@ -184,73 +184,310 @@
     }
   ];
 
-  var NAV = [["case", "Mina ärenden", "14"], ["pending", "Väntar på godkännande", "3"], ["customer", "Kunder", ""], ["actions", "Automatiseringar", ""]];
+  /* Fler ärenden i kön per bransch (påhittade). */
+  var MORE = {
+ehandel: [
+ { nr: "#51870", title: "Fel färg levererad", who: "Omar Haddad", ch: "E-post", at: "15:41", time: "16:06",
+   message: "\"Jag beställde den gröna ryggsäcken men fick en svart. Kan ni skicka rätt färg? Behöver den till helgen.\"",
+   intent: ["Fick fel färg på ryggsäck, order #100477", "Vill ha rätt färg", "Behöver den före helgen"],
+   sources: [["WEBBUTIK", "Order #100477", "Ryggsäck Tur 28 l, grön · 899 kr"], ["LAGER", "Grön finns", "12 st i lager · plockfel registrerat 13 dec"], ["FRAKT", "Express möjlig", "Framme fredag om den skickas i dag"]],
+   opts: [
+     { t: "Skicka grön med express + retursedel", rec: true, chk: [["ok", "Plockfel hos oss, kunden ska inte betala"], ["ok", "Express hinner före helgen"]], eff: "Grön framme fredag, svart kommer i retur",
+       steps: [["Lager", "grön ryggsäck reserveras"], ["Webbutik", "ersättningsorder utan kostnad"], ["Frakt", "expressfrakt bokas"], ["Frakt", "retursedel för svart skickas"]],
+       reply: "Hej Omar, förlåt för felet. En grön ryggsäck skickas med express i dag och är hos dig på fredag. Du har också fått en retursedel för den svarta. Mvh Sara" },
+     { t: "Skicka grön med vanlig frakt + retursedel", rec: false, chk: [["ok", "Billigare för er"], ["!", "Framme måndag, efter helgen"], ["!", "Kunden behöver den till helgen"]], eff: "Grön framme måndag, svart kommer i retur",
+       steps: [["Lager", "grön ryggsäck reserveras"], ["Webbutik", "ersättningsorder utan kostnad"], ["Frakt", "vanlig frakt bokas"], ["Frakt", "retursedel för svart skickas"]],
+       reply: "Hej Omar, förlåt för felet. En grön ryggsäck skickas i dag och är hos dig på måndag. Du har också fått en retursedel för den svarta. Mvh Sara" }
+   ] },
+ { nr: "#51862", title: "Var är mitt paket?", who: "Lisa Berg", ch: "Chatt", at: "15:30", time: "16:07",
+   message: "\"Hej! Jag har inte fått mitt paket än, det skulle komma i måndags. Vet ni var det är?\"",
+   intent: ["Paketet har inte kommit, order #100455", "Vill veta var det är"],
+   sources: [["WEBBUTIK", "Order #100455", "Löparskor · 1 499 kr · skickad 12 dec"], ["FRAKT", "Försenad hos PostNord", "Ny beräknad leverans 16 dec"]],
+   opts: [
+     { t: "Skicka spårlänk och ny tid", rec: true, chk: [["ok", "Paketet är på väg, ny tid 16 dec"], ["ok", "Inget att ersätta än"]], eff: "Kunden får spårlänk, ingen kostnad",
+       steps: [["Frakt", "spårlänk hämtas"], ["Ärendehantering", "påminnelse 17 dec om paketet inte kommit"]],
+       reply: "Hej Lisa, paketet är försenat hos PostNord men på väg. Ny beräknad leverans är i morgon, 16 december. Här är spårlänken. Kommer det inte hör vi av oss. Mvh Sara" },
+     { t: "Kontakta fraktbolaget först", rec: false, chk: [["ok", "Bekräftar var paketet är"], ["!", "Spårningen visar redan ny tid"], ["!", "Kunden får vänta på svar"]], eff: "Fråga till PostNord, kunden får besked i morgon",
+       steps: [["Frakt", "efterlysning skickas till PostNord"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Lisa, tack för att du hörde av dig. Vi har frågat PostNord var ditt paket är och återkommer senast i morgon. Mvh Sara" }
+   ] },
+ { nr: "#51855", title: "Rabattkoden fungerade inte", who: "Anna Lindgren", ch: "E-post", at: "15:12", time: "16:08",
+   message: "\"Jag försökte använda koden VINTER20 men den gick inte igenom. Kan ni dra av rabatten i efterhand?\"",
+   intent: ["Rabattkod VINTER20 fungerade inte", "Vill ha rabatten i efterhand"],
+   sources: [["WEBBUTIK", "Order #100466", "Ullkofta · 1 100 kr · köpt 14 dec"], ["KAMPANJ", "VINTER20 aktiv", "Gäller 1–31 dec, 20 % på stickat"]],
+   opts: [
+     { t: "Återbetala 220 kr", rec: true, chk: [["ok", "Koden gällde varan och datumet"], ["ok", "Under er gräns för goodwill"]], eff: "220 kr tillbaka till kortet",
+       steps: [["Betalning", "220 kr återbetalas"], ["Webbutik", "rabatten noteras på ordern"]],
+       reply: "Hej Anna, koden borde ha fungerat. Vi har betalat tillbaka 220 kr till ditt kort, det syns inom 3–5 bankdagar. Mvh Sara" },
+     { t: "Skicka till ekonomi för kontroll", rec: false, chk: [["ok", "Ekonomi ser varför koden nekades"], ["!", "Koden gällde redan enligt villkoren"], ["!", "Kunden får vänta 1–2 dagar"]], eff: "Ingen återbetalning nu",
+       steps: [["Ärendehantering", "ärendet tilldelas Ekonomi"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Anna, tack för att du hörde av dig. Vi har bett vår ekonomiavdelning kontrollera rabattkoden. Du får besked inom två arbetsdagar. Mvh Sara" }
+   ] }
+],
+foretag: [
+ { nr: "#48209", title: "Minska till 30 licenser", who: "Nordkust Bygg AB", ch: "E-post", at: "08:55", time: "09:33",
+   message: "\"Vi vill gå ner från 40 till 30 licenser från årsskiftet. Vad behöver vi göra? /Maria\"",
+   intent: ["Vill minska från 40 till 30 licenser", "Från 1 januari"],
+   sources: [["AVTAL", "Avtal Bas", "Uppsägning per månad, 30 dagar"], ["PRODUKTADMIN", "40 licenser", "26 användare aktiva senaste 30 dagarna"]],
+   opts: [
+     { t: "Ändra till 30 från 1 jan", rec: true, chk: [["ok", "Avtalet tillåter, 30 dagars varsel uppfyllt"], ["ok", "26 aktiva användare ryms"]], eff: "30 licenser från 1 jan",
+       steps: [["Produktadmin", "30 licenser från 1 jan"], ["Ekonomi", "januarifakturan justeras"], ["CRM", "ändringen noteras"]],
+       reply: "Hej Maria, klart. Från 1 januari har ni 30 licenser, och januarifakturan blir lägre. Ni har 26 aktiva användare i dag, så ingen behöver tas bort. Mvh Sara" },
+     { t: "Föreslå mindre paket med 30 licenser", rec: false, chk: [["ok", "Lägre pris per licens"], ["!", "Kräver nytt avtal"]], eff: "Offert skickas, ingen ändring än",
+       steps: [["CRM", "uppgift till säljare"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Maria, vi kan ändra till 30 licenser från 1 januari. Det finns också ett paket som blir billigare för 30 användare, så din säljare hör av sig med ett förslag i dag. Mvh Sara" }
+   ] },
+ { nr: "#48201", title: "Byt fakturaadress", who: "Lindqvist & Co", ch: "Formulär", at: "08:40", time: "09:34",
+   message: "\"Vi har flyttat. Ny fakturaadress: Storgatan 12, 111 22 Stockholm. /Per\"",
+   intent: ["Ny fakturaadress", "Storgatan 12, 111 22 Stockholm"],
+   sources: [["CRM", "Lindqvist & Co", "Per Lindqvist är behörig kontakt"], ["EKONOMI", "Nästa faktura 1 jan", "Gammal adress registrerad"]],
+   opts: [
+     { t: "Uppdatera i ekonomi och CRM", rec: true, chk: [["ok", "Avsändaren är behörig kontakt"], ["ok", "Hinner före nästa faktura"]], eff: "Ny adress på januarifakturan",
+       steps: [["Ekonomi", "fakturaadress ändras"], ["CRM", "adress ändras"]],
+       reply: "Hej Per, tack. Fakturaadressen är nu Storgatan 12, 111 22 Stockholm, och den gäller från januarifakturan. Mvh Sara" },
+     { t: "Be om bekräftelse först", rec: false, chk: [["ok", "Extra säkert vid adressbyte"], ["!", "Fördröjer en dag"]], eff: "Ingen ändring förrän kunden bekräftar",
+       steps: [["Ärendehantering", "bekräftelselänk skickas"]],
+       reply: "Hej Per, för säkerhets skull ber vi dig bekräfta adressbytet via länken i det här mejlet. Sedan uppdaterar vi direkt. Mvh Sara" }
+   ] },
+ { nr: "#48196", title: "Kan inte logga in", who: "Ekström Revision AB", ch: "Chatt", at: "08:31", time: "09:35",
+   message: "\"Jag kommer inte in, det står att kontot är låst. /Sofia\"",
+   intent: ["Kontot är låst", "Vill komma in igen"],
+   sources: [["PRODUKTADMIN", "Sofia Ek", "Låst efter 5 felaktiga försök 08:20"], ["CRM", "Ekström Revision AB", "Sofia är användare, inte admin"]],
+   opts: [
+     { t: "Lås upp och skicka återställningslänk", rec: true, chk: [["ok", "Låst av felaktiga försök, inget misstänkt"], ["ok", "Länken går till registrerad e-post"]], eff: "Sofia kan logga in igen",
+       steps: [["Produktadmin", "kontot låses upp"], ["Produktadmin", "länk för nytt lösenord skickas"]],
+       reply: "Hej Sofia, kontot var låst efter för många försök. Vi har låst upp det och skickat en länk för nytt lösenord till din e-post. Mvh Sara" },
+     { t: "Be företagets admin låsa upp", rec: false, chk: [["ok", "Admin har kontroll"], ["!", "Tar längre tid för Sofia"]], eff: "Admin får en uppgift",
+       steps: [["Ärendehantering", "meddelande till kundens admin"]],
+       reply: "Hej Sofia, ditt konto är låst. Er administratör kan låsa upp det, vi har skickat en påminnelse till hen. Mvh Sara" }
+   ] }
+],
+transport: [
+ { nr: "#77131", title: "Leveransbevis saknas", who: "Bergs Möbler AB", ch: "E-post", at: "07:30", time: "07:54",
+   message: "\"Vår kund säger att de inte fått leveransen 11 dec. Kan ni skicka leveransbevis? /Eva\"",
+   intent: ["Vill ha leveransbevis", "Sändning 11 dec"],
+   sources: [["SPÅRNING", "Levererad 11 dec 10:14", "Signerad av J. Ali, foto finns"], ["TRANSPORTSYSTEM", "Sändning 88231", "2 kollin, Uppsala"]],
+   opts: [
+     { t: "Skicka leveransbevis med signatur och foto", rec: true, chk: [["ok", "Signatur och foto finns"], ["ok", "Ingen avvikelse registrerad"]], eff: "Kunden får POD direkt",
+       steps: [["Spårning", "POD med signatur och foto hämtas"], ["Ärendehantering", "skickas till kunden"]],
+       reply: "Hej Eva, sändningen levererades 11 december kl. 10:14 och signerades av J. Ali. Leveransbevis med foto finns bifogat. Mvh Sara" },
+     { t: "Starta utredning", rec: false, chk: [["ok", "Om mottagaren bestrider"], ["!", "Inget tyder på fel"]], eff: "Utredning, svar inom 2 dagar",
+       steps: [["Transportsystem", "utredning öppnas"], ["Ärendehantering", "svar skickas, status Väntar"]],
+       reply: "Hej Eva, vi utreder leveransen och återkommer inom två arbetsdagar. Mvh Sara" }
+   ] },
+ { nr: "#77122", title: "Skadad pall vid leverans", who: "Hallsta Färg AB", ch: "E-post", at: "07:12", time: "07:55",
+   message: "\"En pall kom fram trasig i går, två hinkar läckte. Bilder bifogade. /Jonas\"",
+   intent: ["Skadad pall, två hinkar läckte", "Bilder finns"],
+   sources: [["SPÅRNING", "Levererad 14 dec", "Anmärkning på fraktsedel: skadad pall"], ["AVTAL", "Ansvar vid transportskada", "Anmälan inom 7 dagar"]],
+   opts: [
+     { t: "Registrera skada och ersätt", rec: true, chk: [["ok", "Anmärkning gjord vid leverans"], ["ok", "Anmält inom 7 dagar"]], eff: "Skadeärende och ersättning enligt avtal",
+       steps: [["Transportsystem", "skadeanmälan med bilder"], ["Ekonomi", "ersättning enligt avtal förbereds", true]],
+       reply: "Hej Jonas, tack för bilderna. Vi har registrerat skadan, och eftersom den noterades vid leveransen ersätts den enligt avtalet. Du får besked om beloppet i veckan. Mvh Sara" },
+     { t: "Boka upphämtning för besiktning", rec: false, chk: [["ok", "Säkrar bevis"], ["!", "Mer jobb för kunden"]], eff: "Upphämtning bokas",
+       steps: [["Transportsystem", "upphämtning bokas"], ["Ärendehantering", "svar skickas"]],
+       reply: "Hej Jonas, vi hämtar den skadade pallen i morgon för besiktning och återkommer sedan om ersättningen. Mvh Sara" }
+   ] },
+ { nr: "#77118", title: "Ändra leveransadress", who: "Sörmlands Trä AB", ch: "Telefon", at: "06:58", time: "07:56",
+   message: "\"Kan ni leverera sändningen i morgon till vårt lager i Flen i stället? (antecknat från samtal)\"",
+   intent: ["Vill ändra leveransadress", "Lagret i Flen, i morgon"],
+   sources: [["TRANSPORTSYSTEM", "Sändning 88302", "Ska till Katrineholm 16 dec"], ["PLANERING", "Tur via Flen", "Plats finns på turen"]],
+   opts: [
+     { t: "Ändra adress till Flen", rec: true, chk: [["ok", "Ligger på samma tur"], ["ok", "Ingen extra kostnad"]], eff: "Levereras i Flen 16 dec",
+       steps: [["Transportsystem", "leveransadress ändras"], ["Spårning", "ny adress till mottagaren"]],
+       reply: "Hej, klart. Sändningen levereras i morgon till ert lager i Flen i stället för Katrineholm, utan extra kostnad. Mvh Sara" },
+     { t: "Leverera i Katrineholm som planerat", rec: false, chk: [["ok", "Ingen ändring"], ["!", "Kunden bad om Flen"]], eff: "Ingen ändring",
+       steps: [["Ärendehantering", "svar skickas"]],
+       reply: "Hej, sändningen levereras i Katrineholm som planerat. Hör av dig om du ändå vill ändra. Mvh Sara" }
+   ] }
+],
+industri: [
+ { nr: "#30555", title: "Fel artikel levererad", who: "Kvarnby Rör AB", ch: "E-post", at: "09:48", time: "10:13",
+   message: "\"Vi fick kopplingar 22 mm men beställde 28 mm. Behöver rätt i veckan. /Ali\"",
+   intent: ["Fel dimension levererad", "Behöver 28 mm i veckan"],
+   sources: [["AFFÄRSSYSTEM", "Order 45098", "Beställt 28 mm, plockat 22 mm"], ["LAGER", "28 mm finns", "340 st i lager"]],
+   opts: [
+     { t: "Skicka 28 mm i dag och hämta 22 mm", rec: true, chk: [["ok", "Plockfel hos oss"], ["ok", "Finns i lager"]], eff: "Rätt artikel framme i morgon",
+       steps: [["Affärssystem", "reklamation skapas"], ["Lager", "28 mm plockas och skickas"], ["Transportsystem", "upphämtning av 22 mm"]],
+       reply: "Hej Ali, förlåt för felet. Kopplingar 28 mm skickas i dag och är framme i morgon. Vi hämtar 22 mm samtidigt, utan kostnad. Mvh Sara" },
+     { t: "Kreditera och låt kunden beställa om", rec: false, chk: [["ok", "Enkelt"], ["!", "Kunden får vänta"]], eff: "Kredit på ordern",
+       steps: [["Ekonomi", "kreditnota på ordern"]],
+       reply: "Hej Ali, vi har krediterat ordern. Lägg gärna en ny beställning på 28 mm så skickar vi den direkt. Mvh Sara" }
+   ] },
+ { nr: "#30548", title: "Begär prisbekräftelse", who: "Ståls Verkstad AB", ch: "E-post", at: "09:30", time: "10:14",
+   message: "\"Kan ni bekräfta priset på 500 st flänsar DN50 enligt vårt ramavtal? /Karl\"",
+   intent: ["Vill ha prisbekräftelse", "500 st flänsar DN50"],
+   sources: [["AVTAL", "Ramavtal 2026", "Flänsar DN50: 84 kr/st från 250 st"], ["LAGER", "DN50", "620 st i lager"]],
+   opts: [
+     { t: "Skicka prisbekräftelse enligt avtal", rec: true, chk: [["ok", "Avtalspris gäller från 250 st"], ["ok", "Finns i lager"]], eff: "Bekräftelse 84 kr/st",
+       steps: [["Affärssystem", "prisbekräftelse skapas"], ["Ärendehantering", "skickas till kunden"]],
+       reply: "Hej Karl, enligt ramavtalet är priset 84 kr per fläns DN50 vid 500 st. Prisbekräftelse bifogas, och vi har allt i lager. Mvh Sara" },
+     { t: "Skicka till säljare för volympris", rec: false, chk: [["ok", "Kan ge bättre pris"], ["!", "Kunden bad bara om avtalspris"]], eff: "Säljaren återkommer",
+       steps: [["CRM", "uppgift till säljare"]],
+       reply: "Hej Karl, din säljare återkommer i dag med pris på 500 flänsar DN50. Mvh Sara" }
+   ] },
+ { nr: "#30541", title: "Saknar följesedel", who: "Gävle Mekaniska AB", ch: "E-post", at: "09:12", time: "10:15",
+   message: "\"Följesedeln saknades i leveransen i går. Kan ni mejla den? /Emma\"",
+   intent: ["Saknar följesedel", "Leverans 14 dec"],
+   sources: [["AFFÄRSSYSTEM", "Order 45110", "Levererad 14 dec"], ["PRODUKTDATA", "Följesedel FS-45110", "PDF finns"]],
+   opts: [
+     { t: "Mejla följesedeln", rec: true, chk: [["ok", "PDF finns"], ["ok", "Kontakten är behörig"]], eff: "Följesedel skickas direkt",
+       steps: [["Produktdata", "följesedel hämtas"], ["Ärendehantering", "skickas till kunden"]],
+       reply: "Hej Emma, här är följesedeln för order 45110. Mvh Sara" },
+     { t: "Mejla följesedel och certifikat", rec: false, chk: [["ok", "Kunden slipper fråga igen"], ["!", "Inte efterfrågat"]], eff: "Båda dokumenten skickas",
+       steps: [["Produktdata", "följesedel och certifikat hämtas"], ["Ärendehantering", "skickas till kunden"]],
+       reply: "Hej Emma, här är följesedeln för order 45110. Vi har också bifogat materialcertifikatet. Mvh Sara" }
+   ] }
+],
+bygg: [
+ { nr: "#12981", title: "Garantiärende, droppande element", who: "BRF Solgläntan", ch: "E-post", at: "12:50", time: "13:28",
+   message: "\"Ett element i trapphus B droppar. Det installerades i våras. /Styrelsen\"",
+   intent: ["Element droppar i trapphus B", "Installerat i våras"],
+   sources: [["ARBETSORDER", "AO-7420", "Installation april 2026"], ["AVTAL", "Garanti 2 år", "Gäller till april 2028"], ["PLANERING", "Ledig tid", "Tor 17 dec 08–10"]],
+   opts: [
+     { t: "Boka servicebesök inom garanti", rec: true, chk: [["ok", "Inom garantitiden"], ["ok", "Ledig tid i veckan"]], eff: "Besök tor 17 dec, ingen kostnad",
+       steps: [["Planering", "besök tor 17 dec 08–10"], ["Arbetsorder", "garantiorder skapas"]],
+       reply: "Hej, elementet omfattas av garantin. Vi kommer torsdag 17 december kl. 08–10, utan kostnad. Mvh Sara" },
+     { t: "Be om bild först", rec: false, chk: [["ok", "Kan lösas utan besök"], ["!", "Fördröjer om det läcker"]], eff: "Väntar på bild",
+       steps: [["Ärendehantering", "begäran om bild skickas"]],
+       reply: "Hej, kan ni skicka en bild på elementet och kopplingen? Då ser vi om vi kan lösa det direkt eller behöver komma ut. Mvh Sara" }
+   ] },
+ { nr: "#12975", title: "Vill ha offert på tillägg", who: "Mats Ek", ch: "Telefon", at: "12:31", time: "13:29",
+   message: "\"Vi vill ha golvvärme i badrummet också. Vad kostar det? (antecknat från samtal)\"",
+   intent: ["Vill lägga till golvvärme i badrum", "Frågar om pris"],
+   sources: [["ARBETSORDER", "AO-7790", "Badrumsrenovering, start 12 jan"], ["AVTAL", "Prislista ÄTA", "Golvvärme badrum: från 14 500 kr"]],
+   opts: [
+     { t: "Skapa ÄTA och skicka offert", rec: true, chk: [["ok", "Hinner före start 12 jan"], ["ok", "Pris enligt prislista"]], eff: "Offert 14 500 kr att signera",
+       steps: [["Arbetsorder", "ÄTA skapas på AO-7790"], ["Ekonomi", "offert skickas för signering"]],
+       reply: "Hej Mats, golvvärme i badrummet kostar 14 500 kr enligt vår prislista. Offerten ligger i din e-post, signera den så tar vi med det vid start 12 januari. Mvh Sara" },
+     { t: "Boka platsbesök först", rec: false, chk: [["ok", "Exakt pris"], ["!", "Tar längre tid"]], eff: "Besök bokas",
+       steps: [["Planering", "platsbesök bokas"]],
+       reply: "Hej Mats, vi bokar ett kort besök för att se badrummet och ger sedan ett exakt pris. Mvh Sara" }
+   ] },
+ { nr: "#12969", title: "Fråga om ROT-avdrag", who: "Eva Sund", ch: "E-post", at: "12:10", time: "13:30",
+   message: "\"Varför står inte ROT-avdraget på fakturan? /Eva\"",
+   intent: ["ROT-avdrag saknas på fakturan"],
+   sources: [["EKONOMI", "Faktura 6631", "28 000 kr arbete, ROT ej ifyllt"], ["CRM", "Eva Sund", "Personnummer och fastighet registrerade"]],
+   opts: [
+     { t: "Skicka ny faktura med ROT", rec: true, chk: [["ok", "Uppgifter för ROT finns"], ["ok", "Arbetet är ROT-berättigat"]], eff: "Ny faktura, 8 400 kr lägre",
+       steps: [["Ekonomi", "faktura 6631 krediteras"], ["Ekonomi", "ny faktura med ROT skickas"]],
+       reply: "Hej Eva, ROT-avdraget saknades. Vi har skickat en ny faktura där avdraget på 8 400 kr är med, den gamla är makulerad. Mvh Sara" },
+     { t: "Be om uppgifter först", rec: false, chk: [["ok", "Om uppgifter behöver bekräftas"], ["!", "Uppgifterna finns redan"]], eff: "Väntar på kund",
+       steps: [["Ärendehantering", "begäran om uppgifter skickas"]],
+       reply: "Hej Eva, bekräfta gärna fastighetsbeteckningen så skickar vi en ny faktura med ROT-avdraget. Mvh Sara" }
+   ] }
+]
+};
+
+  /* Ärenden som lagret har hanterat automatiskt enligt kundens inställningar. */
+  var AUTO = {
+    ehandel: [["Spårlänk skickad", "Lisa Berg · 15:52"], ["Orderbekräftelse skickad igen", "Anton Ek · 15:30"], ["Kvitto skickat", "Maja Lind · 14:58"]],
+    foretag: [["Fakturakopia skickad", "Bergs Bygg AB · 09:02"], ["Inloggningslänk skickad", "Nordvik AB · 08:51"], ["Kontaktuppgift uppdaterad", "Ekhaga AB · 08:40"]],
+    transport: [["Spårningsstatus skickad", "Lagerkompaniet · 07:41"], ["Fraktsedel skickad igen", "Byggvaror Öst · 07:30"], ["POD skickad", "Kakelhuset · 07:12"]],
+    industri: [["Orderbekräftelse skickad", "Lindqvist Mek · 09:58"], ["Produktblad skickat", "VVS-Gruppen · 09:44"], ["Leveransstatus skickad", "Norrbygg VVS · 09:30"]],
+    bygg: [["Bekräftelse på besökstid", "Per Ström · 13:10"], ["Fakturakopia skickad", "Anna Ek · 12:55"], ["Påminnelse om besök", "Leif Ås · 12:40"]]
+  };
+
+  var ECHO = { "CHATT": "Chatt", "E-POST": "E-post", "TELEFON": "Telefon" };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function tag(name) { var c = TAG[name.toUpperCase()] || ["#464E57", "#EEF0F2"]; return '<span class="tag" style="color:' + c[0] + ';background:' + c[1] + '">' + esc(name.toUpperCase()) + "</span>"; }
   function svg(k, size) { return '<svg width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="0 0 24 24" fill="none" stroke="#16191D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + "</svg>"; }
   function addMin(t, m) { var p = t.split(":"), x = +p[0] * 60 + +p[1] + m; return ("0" + Math.floor(x / 60) % 24).slice(-2) + ":" + ("0" + x % 60).slice(-2); }
 
+  /* Bygger ärendekön för en bransch: huvudärendet först, sedan fler. */
+  function queueFor(b) {
+    var m = b.meta.match(/#(\d+).*?(\d\d:\d\d).*VIA (\S+)/) || [];
+    var main = { nr: "#" + (m[1] || ""), at: m[2] || "", ch: ECHO[m[3]] || m[3] || "", who: b.cust.name, title: b.title, time: b.time,
+      message: b.message, intent: b.intent, sources: b.sources, opts: b.opts, q: b.q, main: true };
+    return [main].concat(MORE[b.id] || []);
+  }
+
   function init() {
     var root = document.getElementById("demo");
     if (!root) return;
     var one = function (k) { return root.querySelector('[data-demo="' + k + '"]'); };
-    var tabs = one("tabs"), nav = one("nav"), panel = one("panel");
-    var c = null, view = "case", st = {};
+    var tabs = one("tabs"), queue = one("queue"), panel = one("panel");
+    var B = null, Q = [], cur = 0, S = [], c = null, st = {}, auto = {};
     var timers = [];
     function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
-    function freshState() { return { qa: null, qaDone: {}, att: [], editing: false, sel: null, typing: false, decision: null, reason: null, stepIdx: -1, pend: {}, open: null }; }
+    function freshState(cs) {
+      var r = 0; cs.opts.forEach(function (o, i) { if (o.rec) r = i; });
+      return { qa: null, qaDone: {}, att: [], editing: false, sel: r, typing: false, decision: null, reason: null, stepIdx: -1, showSrc: false, replyText: null };
+    }
+    function isDone(i) { return S[i] && S[i].decision === "approved"; }
+    function isOwn(i) { return S[i] && S[i].decision === "rejected"; }
 
-    /* ---------- vyer ---------- */
+    /* ---------- ärendekön ---------- */
+    function viewQueue() {
+      var done = Q.filter(function (_, i) { return isDone(i); }).length;
+      var h = '<div class="qh"><div class="mono" style="font-size:11px;letter-spacing:.08em;color:#464E57">ÄRENDEKÖ · ' + Q.length + ' ÖPPNA</div>' +
+        '<div style="font-size:14px;line-height:1.4;margin-top:4px"><span class="aib">AI</span> Förslag klara i <strong>' + Q.length + " av " + Q.length + "</strong> ärenden" + (done ? " · <strong>" + done + " utförda</strong>" : "") + "</div></div>";
+      Q.forEach(function (q, i) {
+        var chip = isDone(i) ? '<span class="chip ok">UTFÖRT ✓</span>' : isOwn(i) ? '<span class="chip own">HANTERAS AV DIG</span>' : '<span class="chip ai">FÖRSLAG KLART</span>';
+        var rec = q.opts.filter(function (o) { return o.rec; })[0] || q.opts[0];
+        h += '<button type="button" class="qi" data-case="' + i + '" aria-current="' + (i === cur) + '">' +
+          '<span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="mono" style="font-size:11.5px;color:#464E57">' + esc(q.nr) + " · " + esc(q.at) + "</span>" + chip + "</span>" +
+          '<span style="font-size:16px;font-weight:700;line-height:1.25">' + esc(q.title) + "</span>" +
+          '<span style="font-size:13.5px;color:#464E57">' + esc(q.who) + " · " + esc(q.ch) + "</span>" +
+          '<span class="qs"><span style="color:#23466F;font-weight:600">Förslag:</span> ' + esc(rec.t) + "</span></button>";
+      });
+      var A = AUTO[B.id] || [];
+      h += '<div class="autobox"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><strong style="font-size:14px">Automatiskt i dag</strong><span class="mono" style="font-size:11px;color:#1E6B3A">' + (A.length + 9) + ' ÄRENDEN</span></div>' +
+        '<div style="font-size:12.5px;color:#464E57;margin:2px 0 6px">Åtgärder ni har satt till Automatisk. Allt loggas.</div>' +
+        A.map(function (a) { return '<div class="row" style="font-size:13px"><span>✓ ' + esc(a[0]) + '</span><span class="mono" style="font-size:11px;color:#464E57;white-space:nowrap">' + esc(a[1]) + "</span></div>"; }).join("") + "</div>";
+      return h;
+    }
+
+    /* ---------- valt ärende ---------- */
     function viewCase() {
-      var o = st.sel !== null ? c.opts[st.sel] : null;
-      var phase = st.decision === "approved" ? 4 : st.decision === "running" ? 4 : o ? 3 : 2;
-      var h = '<div><div class="mono" style="font-size:12px;color:#464E57">' + esc(c.meta) + '</div><h3 style="margin:4px 0 0;font-size:28px;letter-spacing:-.02em">' + esc(c.title) + "</h3></div>";
+      var o = st.sel !== null ? c.opts[st.sel] : null, lock = st.decision === "running" || st.decision === "approved";
+      var h = '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end"><div><div class="mono" style="font-size:12px;color:#464E57">ÄRENDE ' + esc(c.nr) + " · " + esc(c.ch.toUpperCase()) + " · INKOMMET " + esc(c.at) + '</div><h3 style="margin:4px 0 0;font-size:28px;letter-spacing:-.02em;line-height:1.15">' + esc(c.title) + '</h3><div style="font-size:15px;color:#464E57;margin-top:2px">' + esc(c.who) + "</div></div>" +
+        '<div class="mono" style="font-size:12px;color:#464E57">ÄRENDE ' + (cur + 1) + " AV " + Q.length + "</div></div>";
 
-      // flödet
-      var F = [["Lagret samlar underlag", 1], ["Lagret ger alternativ", 2], ["Du väljer", 3], ["Lagret utför", 4]];
-      h += '<div class="flow">' + F.map(function (f) { var s = f[1] < phase ? "done" : f[1] === phase ? "on" : ""; return '<div class="fs ' + s + '"><b>' + (f[1] < phase ? "✓" : f[1]) + "</b>" + f[0] + "</div>"; }).join("") + "</div>";
+      // kundens fråga + AI-tolkning + underlag
+      h += '<div class="card" style="display:flex;flex-wrap:wrap;gap:16px">' +
+        '<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px"><div style="font-size:13px;font-weight:600;color:#464E57">Kundens meddelande</div><div style="font-size:15px;line-height:1.55;color:#3A4149;background:#F6F7F8;border-radius:10px;padding:12px 14px">' + esc(c.message) + "</div></div>" +
+        '<div class="ai" style="flex:1 1 260px"><div style="display:flex;align-items:center;gap:8px"><span class="aib">AI</span><span style="font-size:14px;font-weight:700">AI har tolkat frågan</span></div>' + c.intent.map(function (x) { return '<div style="font-size:14px;line-height:1.4">· ' + esc(x) + "</div>"; }).join("") + "</div>" +
+        '<div style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #EEF0F2;padding-top:12px"><span style="font-size:13px;color:#464E57">Underlag hämtat från:</span>' + c.sources.map(function (s) { return tag(s[0]); }).join(" ") +
+        '<button type="button" class="lnk" data-act="src">' + (st.showSrc ? "Dölj underlag" : "Visa underlag") + "</button></div>";
+      if (st.showSrc) {
+        h += '<div style="flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">';
+        c.sources.forEach(function (s) { h += '<div style="background:#F6F7F8;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px">' + tag(s[0]).replace('class="tag"', 'class="tag" style="align-self:flex-start"') + '<div style="font-size:15px;font-weight:600">' + esc(s[1]) + '</div><div style="font-size:13.5px;line-height:1.45;color:#464E57">' + s[2] + "</div></div>"; });
+        h += "</div>";
+      }
+      h += "</div>";
 
-      // underlag
-      h += '<div style="display:flex;flex-wrap:wrap;gap:14px"><div style="flex:2 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">';
-      c.sources.forEach(function (s) { h += '<div class="card" style="display:flex;flex-direction:column;gap:6px">' + tag(s[0]).replace('class="tag"', 'class="tag" style="align-self:flex-start"') + '<div style="font-size:17px;font-weight:600">' + esc(s[1]) + '</div><div style="font-size:14px;line-height:1.5;color:#464E57">' + s[2] + "</div></div>"; });
-      h += '</div><div class="card" style="flex:1 1 260px;display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:600">Kundens meddelande</div><div style="font-size:15px;line-height:1.55;color:#3A4149;background:#F6F7F8;border-radius:10px;padding:14px">' + esc(c.message) + "</div>" +
-        '<div class="ai"><div style="display:flex;align-items:center;gap:8px"><span class="aib">AI</span><span style="font-size:14px;font-weight:700">AI har tolkat frågan</span></div>' + c.intent.map(function (x) { return '<div style="font-size:14px;line-height:1.4">· ' + esc(x) + "</div>"; }).join("") + "</div></div></div>";
-
-      // beslutsstöd
-      h += '<div class="dec"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><div><div class="mono" style="font-size:12px;letter-spacing:.06em;color:#6B4510">BESLUTSSTÖD</div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Vad ska göras? Du väljer.</div></div><div style="font-size:14px;color:#464E57;max-width:420px">AI-lagret har kontrollerat underlaget mot era regler och tagit fram alternativ. Inget händer förrän du har valt och klickat Utför.</div></div><div class="opts">';
+      // AI föreslår
+      h += '<div class="dec"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><div style="display:flex;align-items:center;gap:10px"><span class="aib" style="font-size:12px;padding:3px 8px">AI</span><span style="font-size:22px;font-weight:700;letter-spacing:-.02em">AI föreslår ' + c.opts.length + ' åtgärder. Du väljer.</span></div><div style="font-size:14px;color:#464E57;max-width:430px">Kontrollerat mot era regler. Det rekommenderade är förvalt. Klicka på ett annat för att se vad det skulle göra.</div></div><div class="opts">';
       c.opts.forEach(function (op, i) {
-        var on = st.sel === i, lock = st.decision === "running" || st.decision === "approved";
+        var on = st.sel === i;
         h += '<button type="button" class="opt" data-opt="' + i + '" aria-pressed="' + on + '"' + (lock && !on ? " disabled" : "") + ">" +
-          '<span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="mono" style="font-size:12px;white-space:nowrap">ALTERNATIV ' + (i + 1) + "</span>" + (op.rec ? '<span class="tag" style="background:#16191D;color:#FFFFFF">REKOMMENDERAS</span>' : "") + "</span>" +
+          '<span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="mono" style="font-size:12px;white-space:nowrap">FÖRSLAG ' + (i + 1) + "</span>" + (op.rec ? '<span class="tag" style="background:#16191D;color:#FFFFFF">REKOMMENDERAS</span>' : "") + "</span>" +
           '<span style="font-size:18px;font-weight:700;line-height:1.25">' + esc(op.t) + "</span>" +
-          '<span style="display:flex;flex-direction:column;gap:4px">' + op.chk.map(function (k) { return '<span style="font-size:13.5px;line-height:1.4;display:flex;gap:6px"><span style="font-weight:700;color:' + (k[0] === "ok" ? "#1E6B3A" : "#A3471F") + '">' + (k[0] === "ok" ? "✓" : "!") + "</span><span>" + esc(k[1]) + "</span></span>"; }).join("") + "</span>" +
+          '<span style="display:flex;flex-direction:column;gap:4px">' + op.chk.map(function (k) { var ok = k[0] === "ok"; return '<span style="font-size:13.5px;line-height:1.4;display:flex;gap:6px"><span style="font-weight:700;color:' + (ok ? "#1E6B3A" : "#A3471F") + '">' + (ok ? "✓" : "!") + "</span><span>" + esc(k[1]) + "</span></span>"; }).join("") + "</span>" +
           '<span style="font-size:13.5px;color:#3A4149;border-top:1px solid #E3E6E9;padding-top:8px"><strong>Resultat:</strong> ' + esc(op.eff) + "</span>" +
-          '<span class="pk">' + (on ? "✓ DU HAR VALT DETTA" : "Välj detta alternativ →") + "</span></button>";
+          '<span class="pk">' + (on ? "✓ VALT" : "Välj detta förslag →") + "</span></button>";
       });
       h += "</div>";
-      if (!st.decision || st.decision === "rejecting") h += '<button type="button" class="btn lt" data-act="reject" style="align-self:flex-start">Inget av alternativen passar</button>';
+      if (!lock && st.decision !== "rejected") h += '<button type="button" class="lnk" data-act="reject" style="align-self:flex-start">Inget av förslagen passar</button>';
       if (st.decision === "rejecting") h += '<div class="res"><div style="font-weight:700;margin-bottom:8px">Varför passar inget?</div><div style="display:flex;flex-wrap:wrap;gap:8px">' + ["Fel underlag", "Kunden har redan fått hjälp", "Saknar ett alternativ"].map(function (r) { return '<button type="button" class="btn lt" data-reason="' + esc(r) + '">' + esc(r) + "</button>"; }).join("") + '<button type="button" class="btn lt" data-act="reset">Ångra</button></div></div>';
-      if (st.decision === "rejected") h += '<div class="res" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><span>Du hanterar ärendet själv. Orsak: <strong>' + esc(st.reason) + "</strong>. Inget ändrades. Orsaken loggas och används för att förbättra alternativen.</span>" + '<button type="button" class="btn lt" data-act="reset">Visa igen</button></div>';
+      if (st.decision === "rejected") h += '<div class="res" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><span>Du hanterar ärendet själv. Orsak: <strong>' + esc(st.reason) + "</strong>. Inget ändrades. Orsaken loggas och förbättrar förslagen.</span>" + '<span style="display:flex;gap:8px"><button type="button" class="btn lt" data-act="reset">Visa förslagen igen</button>' + nextBtn("lt") + "</span></div>";
       h += "</div>";
 
-      // utförande
-      if (!o && st.decision !== "rejected") {
-        h += '<div style="border:2px dashed #B9BEC4;border-radius:14px;padding:22px;text-align:center;color:#464E57;font-size:15px">Välj ett alternativ ovan. Då visas exakt vad AI-lagret gör i era system och ett färdigt svar till kunden.</div>';
-      }
-      if (o) {
+      // svar + utförande
+      if (o && st.decision !== "rejected" && st.decision !== "rejecting") {
         h += '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch"><div class="card" style="flex:1 1 360px;display:flex;flex-direction:column;gap:10px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:600">' + '<span style="display:inline-flex;align-items:center;gap:8px"><span class="aib">AI</span>' + (st.decision === "approved" ? "Skickat svar" : st.typing ? "AI skriver svaret…" : "AI-genererat svar för alternativ " + (st.sel + 1)) + "</span>" + "</div>" + (st.editing ? '<span class="mono" style="font-size:11px;color:#8A4A0B">SKRIV DIREKT I RUTAN</span>' : "") + "</div>" +
-          '<div data-reply contenteditable="' + (st.editing ? "true" : "false") + '" style="font-size:15px;line-height:1.55;color:#3A4149;border:1px dashed #B9BEC4;border-radius:10px;padding:14px">' + (st.typing ? "" : esc(st.replyText || o.reply)) + "</div>" +
-          (st.decision ? "" : '<div style="font-size:13px;color:#464E57">Skrivet av AI utifrån kundens fråga, underlaget och ert val. Du granskar och kan ändra innan det skickas.</div>');
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><span class="aib">AI</span>' + (st.decision === "approved" ? "Skickat svar" : st.typing ? "AI skriver svaret…" : "AI-genererat svar för förslag " + (st.sel + 1)) + "</span>" + (st.editing ? '<span class="mono" style="font-size:11px;color:#8A4A0B">SKRIV DIREKT I RUTAN</span>' : "") + "</div>" +
+          '<div data-reply contenteditable="' + (st.editing ? "true" : "false") + '" style="font-size:15px;line-height:1.55;color:#3A4149;border:1px dashed #B9BEC4;border-radius:10px;padding:14px;min-height:96px">' + (st.typing ? "" : esc(st.replyText || o.reply)) + "</div>" +
+          (st.decision ? "" : '<div style="font-size:13px;color:#464E57">Skrivet av AI utifrån frågan, underlaget och förslaget. Du granskar och kan ändra innan det skickas.</div>');
         if (st.att.length) h += '<div style="display:flex;flex-wrap:wrap;gap:6px">' + st.att.map(function (a) { return '<span class="tag" style="background:#EEF0F2;color:#16191D;font-size:12px">Bilaga: ' + esc(a) + "</span>"; }).join("") + "</div>";
         h += "</div>";
         h += '<div style="flex:1 1 360px;background:#16191D;color:#FBFBF9;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">' +
-          '<div class="mono" style="font-size:11px;letter-spacing:.06em;color:#E8B46A">' + (st.decision === "approved" ? "UTFÖRT" : st.decision === "running" ? "AI-LAGRET UTFÖR NU" : "DET HÄR GÖR AI-LAGRET NÄR DU KLICKAR UTFÖR") + '</div><div style="font-size:19px;font-weight:600">' + esc(o.t) + '</div><div style="display:flex;flex-direction:column;gap:8px">';
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:11px;letter-spacing:.06em;color:#E8B46A">' + (st.decision === "approved" ? "UTFÖRT I ERA SYSTEM" : st.decision === "running" ? "LAGRET UTFÖR NU" : "DET HÄR GÖR LAGRET NÄR DU KLICKAR UTFÖR") + '</span><span class="mono" style="font-size:11px;color:#B9BEC4">INSTÄLLNING: KRÄVER GODKÄNNANDE</span></div><div style="font-size:19px;font-weight:600">' + esc(o.t) + '</div><div style="display:flex;flex-direction:column;gap:8px">';
         o.steps.forEach(function (s, i) {
           var txt = "väntar på dig", col = "#B9BEC4", cls = "";
-          if (st.decision === "approved" || st.decision === "running") {
+          if (lock) {
             if (i < st.stepIdx || st.decision === "approved") { txt = s[2] ? "väntar på nästa steg" : "klart " + c.time; col = s[2] ? "#E8B46A" : "#7FD3A0"; }
             else if (i === st.stepIdx) { txt = "utför…"; col = "#FBFBF9"; cls = "run"; }
           }
@@ -258,92 +495,71 @@
         });
         h += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;border-top:1px solid #2F353C;padding-top:8px"><span><strong>Kund</strong> · svaret skickas</span><span class="mono" style="font-size:12px;color:' + (st.decision === "approved" ? "#7FD3A0" : "#B9BEC4") + '">' + (st.decision === "approved" ? "skickat " + c.time : "väntar på dig") + "</span></div></div>";
         if (!st.decision && !st.typing) {
-          h += '<div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn pri" data-act="approve">Utför alternativ ' + (st.sel + 1) + '</button><button type="button" class="btn sec" data-act="edit">' + (st.editing ? "Klar med svaret" : "Ändra svaret") + '</button><button type="button" class="btn sec" data-act="unsel">Välj ett annat</button></div>';
+          h += '<div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn pri" data-act="approve">Utför förslag ' + (st.sel + 1) + '</button><button type="button" class="btn sec" data-act="edit">' + (st.editing ? "Klar med svaret" : "Ändra svaret") + "</button></div>";
           if (st.editing) h += '<div style="font-size:13px;color:#E8B46A">Skriv om svaret i rutan. Det du ändrar sparas och förbättrar nästa förslag.</div>';
         }
-        if (st.decision === "approved") h += '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#D5D9DD"><span>Valt och godkänt av Sara L. ' + c.time + " · allt loggat</span>" + '<button type="button" class="btn sec" data-act="reset">Visa igen</button></div>';
+        if (st.decision === "approved") h += '<div style="font-size:14px;color:#D5D9DD">Valt och godkänt av Sara L. ' + c.time + " · allt loggat</div>";
         h += "</div></div>";
+        if (st.decision === "approved") {
+          var left = Q.filter(function (_, i) { return !isDone(i) && !isOwn(i); }).length;
+          h += '<div class="res" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><span style="font-size:15px"><strong>Klart.</strong> ' + (left ? left + " ärenden kvar i kön, alla med förslag klara." : "Kön är tom. Så skulle det se ut med era system.") + "</span>" +
+            '<span style="display:flex;flex-wrap:wrap;gap:8px">' + (left ? nextBtn("pri") : '<a class="btn pri" href="#kontakt" style="text-decoration:none">Boka 30 minuter</a>') + '<button type="button" class="btn lt" data-act="reset">Visa igen</button></span></div>';
+        }
       }
 
-      // egna automatiseringar
-      h += '<div class="card" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><div style="font-weight:700;font-size:16px">Fler automatiseringar du kan starta själv</div><div style="font-size:13px;color:#464E57">' +
-        '<span class="tag" style="background:#E5F3EA;color:#1E6B3A">HÄMTAR</span> ändrar inget · <span class="tag" style="background:#FBEEDC;color:#8A4A0B">UTFÖR</span> körs när du godkänner</div></div><div style="display:flex;flex-wrap:wrap;gap:8px">';
-      c.q.forEach(function (a, i) {
-        h += '<button type="button" class="qa" data-qa="' + i + '" aria-pressed="' + (st.qa === i) + '"><span class="k' + (a.k === "write" ? " w" : "") + '">' + (a.k === "write" ? "UTFÖR" : "HÄMTAR") + "</span>" + esc(a.l) + (st.qaDone[i] ? " ✓" : "") + "</button>";
-      });
-      h += "</div>";
-      if (st.qa !== null) h += qaResult(c.q[st.qa], st.qa);
-      h += "</div>";
+      // automatiseringar och inställningar (huvudärendet)
+      if (c.q) {
+        h += '<div class="card" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><div><div style="font-weight:700;font-size:16px">Automatiseringar för det här ärendet</div><div style="font-size:13px;color:#464E57">Ni ställer in varje åtgärd: <strong>Automatisk</strong> eller <strong>Kräver godkännande</strong>. Klicka på inställningen för att ändra.</div></div></div><div style="display:flex;flex-direction:column">';
+        c.q.forEach(function (a, i) {
+          var au = auto[B.id + i];
+          h += '<div class="arow"><button type="button" class="qa" data-qa="' + i + '" aria-pressed="' + (st.qa === i) + '"><span class="k' + (a.k === "write" ? " w" : "") + '">' + (a.k === "write" ? "UTFÖR" : "HÄMTAR") + "</span>" + esc(a.l) + (st.qaDone[i] ? " ✓" : "") + "</button>" + tag(a.s) +
+            '<button type="button" class="set' + (au ? " on" : "") + '" data-set="' + i + '" aria-pressed="' + !!au + '"><span class="dot"></span>' + (au ? "Automatisk" : "Kräver godkännande") + "</button></div>";
+          if (st.qa === i) h += qaResult(a, i);
+        });
+        h += "</div></div>";
+      }
       return h;
     }
 
+    function nextBtn(cls) {
+      for (var k = 1; k <= Q.length; k++) { var j = (cur + k) % Q.length; if (!isDone(j) && !isOwn(j)) return '<button type="button" class="btn ' + cls + '" data-case="' + j + '">Nästa ärende: ' + esc(Q[j].title) + " →</button>"; }
+      return "";
+    }
+
     function qaResult(a, i) {
-      var done = st.qaDone[i];
-      var h = '<div class="res"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div style="font-weight:700;font-size:16px">' + esc(a.l) + "</div>" + tag(a.s) + "</div>";
-      if (a.k === "read") h += '<div class="mono" style="font-size:12px;color:#6B4510;margin:6px 0 4px">HÄMTAT FRÅN ' + esc(a.s.toUpperCase()) + " PÅ 0,4 S · INGET ÄNDRAT</div>";
-      else h += '<div class="mono" style="font-size:12px;color:#6B4510;margin:6px 0 4px">' + (done ? "UTFÖRT I " + esc(a.s.toUpperCase()) + " " + addMin(c.time, -2) + " · LOGGAT" : "DET HÄR HÄNDER OM DU GODKÄNNER") + "</div>";
+      var done = st.qaDone[i], au = auto[B.id + i];
+      var h = '<div class="res" style="margin:6px 0 10px"><div class="mono" style="font-size:12px;color:#6B4510;margin:0 0 4px">';
+      if (a.k === "read") h += "HÄMTAT FRÅN " + esc(a.s.toUpperCase()) + " PÅ 0,4 S · INGET ÄNDRAT";
+      else h += done ? "UTFÖRT I " + esc(a.s.toUpperCase()) + " " + addMin(c.time, -2) + " · LOGGAT" : au ? "KÖRS AUTOMATISKT ENLIGT ER INSTÄLLNING" : "DET HÄR HÄNDER OM DU GODKÄNNER";
+      h += "</div>";
       a.r.forEach(function (r) { h += '<div class="row"><span style="color:#464E57">' + esc(r[0]) + '</span><span style="font-weight:600;text-align:right">' + esc(r[1]) + "</span></div>"; });
       h += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">';
       if (a.k === "read" && a.att) h += st.att.indexOf(a.att) < 0 ? '<button type="button" class="btn lt" data-attach="' + i + '">Bifoga i svaret</button>' : '<span style="font-size:14px;font-weight:600;color:#1E6B3A;align-self:center">Bifogad i svaret ✓</span>';
-      if (a.k === "write" && !done) h += '<button type="button" class="btn pri" data-qago="' + i + '">Godkänn och utför</button>';
+      if (a.k === "write" && !done) h += '<button type="button" class="btn pri" data-qago="' + i + '">' + (au ? "Kör nu" : "Godkänn och utför") + "</button>";
       h += '<button type="button" class="btn lt" data-qaclose>Stäng</button></div></div>';
       return h;
     }
 
-    function viewPending() {
-      var h = '<h3 style="margin:0;font-size:26px;letter-spacing:-.02em">Väntar på godkännande</h3><p style="margin:0;color:#464E57;font-size:15px">AI-lagret har förberett ett förslag i varje ärende. Klicka på ett ärende för att se förslaget.</p><div class="card" style="padding:6px 18px">';
-      c.pending.forEach(function (p, i) {
-        var done = st.pend[i], open = st.open === i;
-        h += '<div style="border-top:' + (i ? "1px solid #EEF0F2" : "0") + ';padding:12px 0"><button type="button" data-pend="' + i + '" style="font:inherit;cursor:pointer;width:100%;background:none;border:0;padding:0;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px">' +
-          '<span><span class="mono" style="font-size:12px;color:#464E57">' + esc(p[0]) + '</span><br><strong style="font-size:16px">' + esc(p[1]) + '</strong> <span style="color:#464E57">· ' + esc(p[2]) + "</span></span>" +
-          '<span class="tag" style="background:' + (done ? "#E5F3EA;color:#1E6B3A" : "#FFF4E0;color:#6B4510") + '">' + (done ? "UTFÖRT" : "VÄNTAR") + "</span></button>";
-        if (open) {
-          h += '<div class="res" style="margin-top:8px"><div style="font-size:14px;color:#464E57">Förslag</div><div style="font-weight:700;font-size:17px;margin:2px 0 10px">' + esc(p[3]) + '</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
-          if (i === 0) h += '<button type="button" class="btn pri" data-go="case">Öppna ärendet</button>';
-          else if (!done) h += '<button type="button" class="btn pri" data-pendok="' + i + '">Godkänn och utför</button>';
-          else h += '<span style="font-weight:600;color:#1E6B3A;align-self:center">Utfört och loggat ✓</span>';
-          h += "</div></div>";
-        }
-        h += "</div>";
-      });
-      return h + "</div>";
-    }
-
-    function viewCustomer() {
-      var u = c.cust;
-      var h = '<h3 style="margin:0;font-size:26px;letter-spacing:-.02em">' + esc(u.name) + '</h3><div style="color:#464E57;font-size:15px">' + esc(u.info) + '</div><div style="display:flex;flex-wrap:wrap;gap:14px">' +
-        '<div class="card" style="flex:1 1 300px"><div style="font-weight:700;margin-bottom:6px">Samlat från era system</div>';
-      u.rows.forEach(function (r) { h += '<div class="row"><span style="color:#464E57">' + esc(r[0]) + '</span><span style="font-weight:600;text-align:right">' + esc(r[1]) + "</span></div>"; });
-      h += '</div><div class="card" style="flex:1 1 300px"><div style="font-weight:700;margin-bottom:6px">Historik</div>';
-      u.hist.forEach(function (r) { h += '<div class="row"><span class="mono" style="color:#464E57;font-size:12px">' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>"; });
-      h += '</div></div><div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn pri" data-go="case">Öppna aktuellt ärende</button><button type="button" class="btn lt" data-go="actions">Visa automatiseringar</button></div>';
-      return h;
-    }
-
-    function viewActions() {
-      var h = '<h3 style="margin:0;font-size:26px;letter-spacing:-.02em">Automatiseringar</h3><p style="margin:0;color:#464E57;font-size:15px;max-width:720px">Det här kan AI-lagret göra i era system i branschen ' + esc(c.label.toLowerCase()) + '. Ni bestämmer vilka som är påslagna. Allt som ändrar något kräver att en handläggare godkänner.</p>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">';
-      c.q.forEach(function (a, i) {
-        h += '<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:16px">' + esc(a.l) + "</strong>" + tag(a.s) + '</div><div style="font-size:14px;color:#464E57">' +
-          (a.k === "write" ? "Utför i " + esc(a.s) + " efter godkännande" : "Hämtar från " + esc(a.s) + ", ändrar inget") + '</div><button type="button" class="btn lt" data-try="' + i + '" style="align-self:flex-start">Prova</button></div>';
-      });
-      return h + "</div>";
-    }
-
     function draw() {
-      // spara ev. redigerad svarstext
       var rep = panel.querySelector("[data-reply]");
       if (rep && st.editing) st.replyText = rep.textContent;
-      nav.innerHTML = NAV.map(function (n) { return '<button type="button" class="nb" data-nav="' + n[0] + '"' + (view === n[0] ? ' aria-current="true"' : "") + "><span>" + n[1] + "</span>" + (n[2] ? '<span class="mono" style="font-size:12px">' + n[2] + "</span>" : "") + "</button>"; }).join("");
-      panel.innerHTML = view === "pending" ? viewPending() : view === "customer" ? viewCustomer() : view === "actions" ? viewActions() : viewCase();
+      queue.innerHTML = viewQueue();
+      panel.innerHTML = viewCase();
     }
 
-    function select(nc, keepView) {
+    function openCase(i) {
       clearTimers();
-      c = nc; st = freshState(); if (!keepView) view = "case";
-      one("chosen").textContent = c.label;
+      if (st && st.typing) st.typing = false;
+      cur = i; c = Q[i]; st = S[i]; draw();
+    }
+
+    function select(nb) {
+      clearTimers();
+      B = nb; Q = queueFor(nb); S = Q.map(freshState); cur = 0; c = Q[0]; st = S[0];
+      (B.q || []).forEach(function (a, i) { if (auto[B.id + i] === undefined) auto[B.id + i] = a.k === "read"; });
+      one("chosen").textContent = B.label;
       tabs.querySelectorAll(".tab").forEach(function (b) {
-        var on = b.getAttribute("data-id") === c.id;
+        var on = b.getAttribute("data-id") === B.id;
         b.setAttribute("aria-selected", on ? "true" : "false");
         b.tabIndex = on ? 0 : -1;
         b.querySelector(".cta").textContent = on ? "✓ VISAS NU NEDANFÖR" : "Klicka för att visa →";
@@ -353,8 +569,9 @@
 
     function typeReply() {
       clearTimers(); st.typing = true; draw();
-      var full = c.opts[st.sel].reply, n = 0, el = panel.querySelector("[data-reply]");
+      var full = c.opts[st.sel].reply, n = 0, el = panel.querySelector("[data-reply]"), mine = st;
       (function tick() {
+        if (mine !== st) return;
         n = Math.min(full.length, n + 3);
         if (el) el.textContent = full.slice(0, n) + (n < full.length ? "▍" : "");
         if (n < full.length) timers.push(setTimeout(tick, 18));
@@ -364,13 +581,13 @@
 
     function approve() {
       st.decision = "running"; st.stepIdx = 0; st.editing = false; draw();
-      var S = c.opts[st.sel].steps;
-      S.forEach(function (_, i) {
+      var steps = c.opts[st.sel].steps, mine = st;
+      steps.forEach(function (_, i) {
         timers.push(setTimeout(function () {
-          st.stepIdx = i + 1;
-          if (i === S.length - 1) st.decision = "approved";
-          draw();
-        }, 500 * (i + 1)));
+          mine.stepIdx = i + 1;
+          if (i === steps.length - 1) mine.decision = "approved";
+          if (mine === st) draw();
+        }, 450 * (i + 1)));
       });
     }
 
@@ -378,22 +595,19 @@
     root.addEventListener("click", function (ev) {
       var t = ev.target.closest("button"); if (!t || !root.contains(t)) return;
       var d = t.dataset;
-      if (d.nav) { view = d.nav; draw(); return; }
-      if (d.go) { view = d.go; draw(); return; }
+      if (d.case !== undefined) { openCase(+d.case); if (t.closest('[data-demo="panel"]')) panel.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if (d.set !== undefined) { var key = B.id + d.set; auto[key] = !auto[key]; draw(); return; }
       if (d.qa !== undefined) { st.qa = st.qa === +d.qa ? null : +d.qa; draw(); return; }
       if (d.qaclose !== undefined) { st.qa = null; draw(); return; }
       if (d.qago !== undefined) { st.qaDone[+d.qago] = true; draw(); return; }
       if (d.attach !== undefined) { var a = c.q[+d.attach].att; if (st.att.indexOf(a) < 0) st.att.push(a); draw(); return; }
-      if (d.try !== undefined) { view = "case"; st.qa = +d.try; draw(); panel.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-      if (d.pend !== undefined) { st.open = st.open === +d.pend ? null : +d.pend; draw(); return; }
-      if (d.pendok !== undefined) { st.pend[+d.pendok] = true; draw(); return; }
-      if (d.opt !== undefined) { if (st.decision === "running" || st.decision === "approved") return; st.sel = +d.opt; st.replyText = null; st.editing = false; st.decision = null; typeReply(); var x = panel.querySelector("[data-reply]"); if (x && window.innerWidth < 800) x.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      if (d.act === "unsel") { st.sel = null; st.replyText = null; st.editing = false; draw(); return; }
+      if (d.opt !== undefined) { if (st.decision === "running" || st.decision === "approved") return; if (st.sel === +d.opt && !st.typing) return; st.sel = +d.opt; st.replyText = null; st.editing = false; st.decision = null; typeReply(); return; }
       if (d.reason) { st.decision = "rejected"; st.reason = d.reason; draw(); return; }
+      if (d.act === "src") { st.showSrc = !st.showSrc; draw(); return; }
       if (d.act === "approve") { var r = panel.querySelector("[data-reply]"); if (r && st.editing) st.replyText = r.textContent; approve(); return; }
       if (d.act === "edit") { var r2 = panel.querySelector("[data-reply]"); if (st.editing && r2) st.replyText = r2.textContent; st.editing = !st.editing; draw(); if (st.editing) { var e = panel.querySelector("[data-reply]"); if (e) e.focus(); } return; }
-      if (d.act === "reject") { st.editing = false; st.sel = null; st.decision = "rejecting"; draw(); return; }
-      if (d.act === "reset") { clearTimers(); var keep = st.att; st = freshState(); st.att = keep; draw(); return; }
+      if (d.act === "reject") { st.editing = false; st.decision = "rejecting"; draw(); return; }
+      if (d.act === "reset") { clearTimers(); var keep = st.att; st = S[cur] = freshState(c); st.att = keep; draw(); return; }
     });
 
     /* ---------- branschval ---------- */
@@ -406,14 +620,13 @@
         ev.stopPropagation();
         select(cc);
         if (window.history && history.replaceState) history.replaceState(null, "", "?bransch=" + cc.id + "#demo");
-        if (window.innerWidth < 800) panel.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       tabs.appendChild(b);
     });
     tabs.addEventListener("keydown", function (ev) {
       if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
       ev.preventDefault();
-      var i = CASES.indexOf(c), n = CASES.length, nx = CASES[(i + (ev.key === "ArrowRight" ? 1 : n - 1)) % n];
+      var i = CASES.indexOf(B), n = CASES.length, nx = CASES[(i + (ev.key === "ArrowRight" ? 1 : n - 1)) % n];
       select(nx); tabs.querySelector('[data-id="' + nx.id + '"]').focus();
     });
 

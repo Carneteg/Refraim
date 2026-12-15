@@ -1,26 +1,24 @@
 # refraim-website
 
-Webbplatsen för **Refraim AB**. Fem sidor, helt statisk: ren HTML, ett litet skript och bilder. Det finns inget byggsteg och inga beroenden. Besöksstatistik via Google Analytics 4 (`assets/analytics.js`, mätnings-ID G-JQCBX0WBBV) laddas bara efter samtycke i cookie-bannern; se `/integritet`. Dessutom cookiefri, realtidsnära totalstatistik via Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet).
+Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänst. Det är ett lager ovanpå kundens ärendesystem, kopplat till CRM, ekonomi, order och leverans. Det samlar kundens information och ärenden i en vy, föreslår beslut och kör de återkommande automatiseringarna. Varje åtgärd ställs in som Automatisk eller Kräver godkännande. Målgrupp på sajten är IT och CIO. Helt statisk: ren HTML, två små skript och bilder. Det finns inget byggsteg och inga beroenden. Besöksstatistik via Google Analytics 4 (`assets/analytics.js`, mätnings-ID G-JQCBX0WBBV) laddas bara efter samtycke i cookie-bannern; se `/integritet`. Dessutom cookiefri, realtidsnära totalstatistik via Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet).
 
 | Sida | Adress | Fil |
 |---|---|---|
-| Startsida (AI-lager för kundtjänst) | `/` | `index.html` |
-| AI-gapet | `/ai-gapet` | `ai-gapet.html` |
-| Anbud till kommuner | `/anbud` | `anbud.html` |
-| Lokala nyheter | `/lokala-nyheter` | `lokala-nyheter.html` |
-| Minglemingle | `/minglemingle` | `minglemingle.html` |
+| Startsida (AI action layer för kundtjänst) | `/` | `index.html` |
+| Integritet och cookies | `/integritet` | `integritet.html` |
 | Sidan finns inte | – | `404.html` |
 
 ```
 .
-├── index.html, ai-gapet.html, anbud.html, lokala-nyheter.html, minglemingle.html, 404.html
+├── index.html, integritet.html, 404.html
 ├── assets/
-│   ├── site.js        # gissa-gapet-reglagen och formulären
+│   ├── site.js        # formulärhjälp (används inte av nuvarande sidor)
+│   ├── analytics.js   # cookie-banner och Google Analytics efter samtycke
 │   ├── demo.js        # exempelpanelen på startsidan med "Välj din bransch"
-│   └── img/           # porträtt, Minglemingle-bilder, delningsbild
+│   └── img/           # porträtt och delningsbild
 ├── favicon.svg
 ├── robots.txt, sitemap.xml
-└── vercel.json        # snygga adresser utan .html, säkerhetsrubriker, cache
+└── vercel.json        # snygga adresser utan .html, omdirigeringar, säkerhetsrubriker, cache
 ```
 
 ## Förhandsgranska lokalt
@@ -57,10 +55,10 @@ Varje gång något ändras i `main` publicerar Vercel en ny version automatiskt.
 
 ### Kontrollista efter första publiceringen
 
-- [ ] Alla fem sidor öppnas via menyn, och länkarna fungerar utan `.html` i adressen.
-- [ ] Reglagen på `/ai-gapet` rör sig och gapet räknas om.
-- [ ] Alla tre formulären öppnar ett ifyllt mejl till tobias@refraim.se.
-- [ ] Spotify-, Minglemingle- och LinkedIn-länkarna öppnar rätt sida.
+- [ ] Startsidan och `/integritet` öppnas, och länkarna fungerar utan `.html` i adressen.
+- [ ] Exempelpanelen på startsidan byter ärende när man väljer bransch.
+- [ ] Knapparna "Boka 30 minuter" öppnar ett mejl till tobias@refraim.se, och LinkedIn-länken öppnar rätt sida.
+- [ ] De gamla adresserna `/anbud`, `/lokala-nyheter`, `/minglemingle` och `/ai-gapet` skickar vidare till `/`.
 - [ ] Sidan ser rätt ut på mobilen.
 - [ ] En adress som inte finns, till exempel `/test`, visar 404-sidan.
 
@@ -88,21 +86,15 @@ Det här görs **inte** automatiskt. Gör det först när `.vercel.app`-adressen
 
 ---
 
-## Formulären
+## Kontakt
 
-Formulären på `/ai-gapet`, `/anbud` och `/lokala-nyheter` öppnar besökarens e-postprogram med ett ifyllt mejl till **tobias@refraim.se**. Inget lagras på webbplatsen, och därför behövs ingen server. Cookie-bannern gäller enbart Google Analytics.
+Kontaktknapparna öppnar besökarens e-postprogram med ett mejl till **tobias@refraim.se**. Inget lagras på webbplatsen, och därför behövs ingen server. Cookie-bannern gäller enbart Google Analytics.
 
-Nackdelen är att det kräver att besökaren har ett e-postprogram. Vill du att formulären skickas direkt från sidan, koppla in en formulärtjänst som [Formspree](https://formspree.io):
-
-1. Skapa ett formulär hos tjänsten och kopiera adressen, till exempel `https://formspree.io/f/abcd1234`.
-2. Ge varje `<form>` i HTML-filerna `action="DEN-ADRESSEN" method="POST"`, och ge varje fält ett `name`, till exempel `name="epost"`.
-3. Ta bort attributet `data-mail-subject` från formuläret. Då hanterar `site.js` det inte längre.
-
-Börjar formulären spara personuppgifter hos en tredje part behöver webbplatsen en integritetspolicy som beskriver det.
+`assets/site.js` innehåller fortfarande hjälpkod för formulär med `data-mail-subject`. Ingen sida använder den just nu, men den går att återanvända om ett formulär läggs till.
 
 ## Att fylla i
 
-- **Organisationsnummer och ort** finns inte med på sidorna än. Lägg till dem i sidfoten (`<footer>`) på varje sida och i rutan "Vem står bakom" på startsidan.
+- **Organisationsnummer och ort** finns inte med på sidorna än. Lägg till dem i sidfoten (`<footer>`) på varje sida och i kontaktrutan på startsidan.
 - **Domänen** är förutsatt att vara `https://refraim.se` i `canonical`, `og:url`, `sitemap.xml` och `robots.txt`. Blir det en annan adress, sök och ersätt `https://refraim.se` i hela projektet.
 
 ## Ändra innehåll
@@ -118,4 +110,3 @@ All text ligger direkt i HTML-filerna. Färger och typsnitt anges i varje elemen
 | Blå accent | `#23466F` |
 | Orange accent | `#D08A2E` |
 
-Bilderna från Minglemingle kommer från minglemingle.se. Byts de ut där bör de bytas även här.
