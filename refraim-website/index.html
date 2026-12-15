@@ -114,6 +114,23 @@ html{scroll-behavior:smooth}
 #demo .aib{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;background:#23466F;color:#FFFFFF;border-radius:5px;padding:2px 6px}
 #demo .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-top:1px solid #EEF0F2}
 #demo [contenteditable="true"]{outline:2px solid var(--amb);background:#FFFFFF}
+#demo .qi{font:inherit;text-align:left;cursor:pointer;color:var(--ink);background:#FFFFFF;border:2px solid #DDE0E3;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;transition:border-color .12s}
+#demo .qi:hover{border-color:var(--ink)}
+#demo .qi[aria-current="true"]{border-color:var(--ink);background:var(--ambL);box-shadow:0 0 0 2px var(--ink) inset;position:relative}
+#demo .qi[aria-current="true"]::after{content:"";position:absolute;right:-17px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-left-color:var(--ink);border-right:0}
+#demo .qs{font-size:13px;line-height:1.35;color:#3A4149;border-top:1px dashed #DDE0E3;padding-top:6px;margin-top:2px}
+#demo .chip{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+#demo .chip.ai{background:#EEF3FB;color:#23466F;border:1px solid #C9D7EE}
+#demo .chip.ok{background:#E5F3EA;color:#1E6B3A}
+#demo .chip.own{background:#EEF0F2;color:#464E57}
+#demo .qh{padding:2px 4px 6px}
+#demo .autobox{margin-top:auto;background:#FFFFFF;border:1px solid #DDE0E3;border-radius:12px;padding:12px 14px}
+#demo .lnk{font:inherit;cursor:pointer;background:none;border:0;padding:6px 2px;color:#23466F;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#demo .arow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #EEF0F2}
+#demo .set{font:inherit;cursor:pointer;margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;min-height:36px;background:#FFF4E0;color:#6B4510;border:1px solid #E8B46A}
+#demo .set .dot{width:10px;height:10px;border-radius:50%;background:#D08A2E}
+#demo .set.on{background:#E5F3EA;color:#1E6B3A;border-color:#9FD3B2}
+#demo .set.on .dot{background:#1E6B3A}
 @keyframes rfpulse{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}
 #demo .run{animation:rfpulse 1s infinite}
 </style>
@@ -125,16 +142,12 @@ html{scroll-behavior:smooth}
 <div role="tablist" aria-labelledby="bransch-label" class="tabs" data-demo="tabs"></div>
 </div>
 
-<div style="margin: 30px 0 12px" class="step"><b>2</b>PROVA PANELEN · LAGRET GER ALTERNATIV, DU VÄLJER, LAGRET UTFÖR</div>
+<div style="margin: 30px 0 12px" class="step"><b>2</b>PROVA AI ACTION LAYER · AI FÖRESLÅR, DU VÄLJER, LAGRET UTFÖR</div>
 
 <div style="border-radius: 22px; overflow: hidden; border: 2px solid #16191D; background: #EEF0F2">
-<div class="now"><span style="font-size: 16px">Du tittar på: <strong data-demo="chosen"></strong></span><span class="mono" style="font-size: 12px; color: #B9BEC4">PÅHITTAD EXEMPELDATA · INGET SKICKAS NÅGONSTANS</span></div>
+<div class="now"><span style="display:flex;align-items:center;gap:14px"><span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.02em"><span style="width:22px;height:22px;border-radius:6px;background:#D08A2E;display:inline-block"></span>AI ACTION LAYER</span><span style="font-size: 15px;color:#D5D9DD">Du tittar på: <strong data-demo="chosen"></strong></span></span><span class="mono" style="font-size: 12px; color: #B9BEC4">INLOGGAD: SARA L. · PÅHITTAD EXEMPELDATA · INGET SKICKAS</span></div>
 <div style="font-family: 'Schibsted Grotesk', system-ui, sans-serif; color: #16191D; background: #EEF0F2; min-height: 760px; display: flex; flex-wrap: wrap">
-<aside aria-label="Exempelpanelens meny" style="flex: 1 1 200px; max-width: 232px; background: #16191D; color: #FBFBF9; padding: 22px 16px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
-<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px"><div style="width: 28px; height: 28px; border-radius: 8px; background: #D08A2E"></div><div style="font-weight: 700">Kundpanelen</div></div>
-<div data-demo="nav" style="display: flex; flex-direction: column; gap: 4px"></div>
-<div style="margin-top: auto; padding: 12px 8px 0; border-top: 1px solid #3A4149; font-size: 13px; color: #B9BEC4">Inloggad: Sara L. · Handläggare</div>
-</aside>
+<aside aria-label="Ärendekö" data-demo="queue" style="flex: 0 0 320px; max-width: 320px; background: #F6F7F8; border-right: 2px solid #16191D; padding: 18px 14px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box"></aside>
 <main role="tabpanel" aria-live="polite" data-demo="panel" style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px"></main>
 </div>
 </div>
