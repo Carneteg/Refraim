@@ -1,24 +1,25 @@
 # refraim-website
 
-Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänst. Det är ett lager ovanpå kundens ärendesystem, kopplat till CRM, ekonomi, order och leverans. Det samlar kundens information och ärenden i en vy, föreslår beslut och kör de återkommande automatiseringarna. Varje åtgärd ställs in som Automatisk eller Kräver godkännande. Målgrupp på sajten är IT och CIO. Helt statisk: ren HTML, två små skript och bilder. Det finns inget byggsteg och inga beroenden. Besöksstatistik via Google Analytics 4 (`assets/analytics.js`, mätnings-ID G-JQCBX0WBBV) laddas bara efter samtycke i cookie-bannern; se `/integritet`. Dessutom cookiefri, realtidsnära totalstatistik via Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet).
+Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänster med 5–50 handläggare som använder Zendesk, Freshdesk eller Intercom. Målgrupp är IT-chefer och kundtjänstchefer. Helt statisk: ren HTML, CSS och ett eget skript (`assets/app.js`). Inget byggsteg, inga beroenden, inga kakor och inga filer från tredje part (typsnitten ligger i `assets/fonts`). Besök räknas cookiefritt med Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet). Se `/integritet`.
 
 | Sida | Adress | Fil |
 |---|---|---|
-| Startsida (AI action layer för kundtjänst) | `/` | `index.html` |
-| Integritet och cookies | `/integritet` | `integritet.html` |
+| Startsida | `/` | `index.html` |
+| Integritetspolicy | `/integritet` | `integritet.html` |
 | Sidan finns inte | – | `404.html` |
 
 ```
 .
 ├── index.html, integritet.html, 404.html
 ├── assets/
-│   ├── site.js        # formulärhjälp (används inte av nuvarande sidor)
-│   ├── analytics.js   # cookie-banner och Google Analytics efter samtycke
-│   ├── demo.js        # exempelpanelen på startsidan med "Välj din bransch"
-│   └── img/           # porträtt och delningsbild
+│   ├── style.css, v3.css   # utseende (mörk bas, flödesscheman)
+│   ├── app.js              # demosteg, växlar och formulär (öppnar mejl)
+│   ├── og.png              # delningsbild 1200×630
+│   ├── favicon.svg
+│   └── fonts/              # självhostade typsnitt
 ├── favicon.svg
 ├── robots.txt, sitemap.xml
-└── vercel.json        # snygga adresser utan .html, omdirigeringar, säkerhetsrubriker, cache
+└── vercel.json             # snygga adresser utan .html, omdirigeringar, säkerhetsrubriker, cache
 ```
 
 ## Förhandsgranska lokalt
