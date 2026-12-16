@@ -1,6 +1,6 @@
 # refraim-website
 
-Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänster med 5–50 handläggare som använder Zendesk, Freshdesk eller Intercom. Målgrupp är IT-chefer och kundtjänstchefer. Helt statisk: ren HTML, CSS och ett eget skript (`assets/app.js`). Inget byggsteg, inga beroenden, inga kakor och inga filer från tredje part (typsnitten ligger i `assets/fonts`). Besök räknas cookiefritt med Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet). Se `/integritet`.
+Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI action layer för kundtjänster med 5–50 handläggare som använder Zendesk, Freshdesk eller Intercom. Målgrupp är IT-chefer och kundtjänstchefer. Helt statisk: ren HTML, CSS och ett eget skript (`assets/app.js`). Inget byggsteg, inga beroenden, typsnitten ligger självhostade i `assets/fonts`. Google Analytics 4 (`assets/analytics.js`) laddas bara efter samtycke i cookie-bannern. Besök räknas cookiefritt med Vercel Web Analytics (`/_vercel/insights/script.js`, slås på i Vercel-projektet). Se `/integritet`.
 
 | Sida | Adress | Fil |
 |---|---|---|
@@ -14,6 +14,7 @@ Webbplatsen för **Refraim AB**. Hela sajten handlar om ett erbjudande: AI actio
 ├── assets/
 │   ├── style.css, v3.css   # utseende (mörk bas, flödesscheman)
 │   ├── app.js              # demosteg, växlar och formulär (öppnar mejl)
+│   ├── analytics.js        # cookie-banner och Google Analytics efter samtycke
 │   ├── og.png              # delningsbild 1200×630
 │   ├── favicon.svg
 │   └── fonts/              # självhostade typsnitt

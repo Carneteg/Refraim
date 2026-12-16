@@ -57,8 +57,12 @@
         <p>Vi sparar uppgifterna så länge dialogen pågår och högst 24 månader efter vår senaste kontakt. Sedan raderar vi dem.</p>
 
         <h2>Kakor och besöksstatistik</h2>
-        <p>Webbplatsen använder inga kakor och laddar inga typsnitt eller andra filer från tredje part.</p>
-        <p>Vi räknar besök med Vercel Web Analytics. Den använder inga kakor och sparar inget i din webbläsare. Vi ser bara sammanställd statistik, till exempel antal besök per sida, och kan inte se vem du är.</p>
+        <p>Vi använder Google Analytics 4 för att se hur många som besöker webbplatsen, varifrån de kommer och vilka sidor de läser. Statistiken används bara för att förbättra webbplatsen.</p>
+        <p>Inga kakor för statistik sätts förrän du har klickat Acceptera i rutan längst ner på sidan. Väljer du Avböj laddas Google Analytics inte alls. Ditt val sparas i din webbläsare (localStorage) så att du slipper frågan igen.</p>
+        <p>Om du accepterar sätter Google Analytics kakor (_ga, _ga_*) som ger din webbläsare ett slumpmässigt id i upp till två år. IP-adressen anonymiseras. Uppgifterna behandlas av Google Ireland Ltd och kan överföras till Google LLC i USA inom ramen för EU–USA Data Privacy Framework. Den rättsliga grunden är ditt samtycke, som du kan ta tillbaka när som helst.</p>
+        <p>Vi räknar också besök med Vercel Web Analytics. Den använder inga kakor och sparar inget i din webbläsare. Vi ser bara sammanställd statistik.</p>
+        <p>Typsnitten och övriga filer ligger hos oss. Inget annat laddas från tredje part.</p>
+        <p><a href="integritet.html" data-cookie-settings>Ändra ditt val om kakor</a></p>
 
         <h2>Webbvärd</h2>
         <p>Webbplatsen ligger hos Vercel. Som de flesta webbvärdar kan Vercel föra tekniska loggar, till exempel IP-adress, för drift och säkerhet.</p>
@@ -92,7 +96,7 @@
     </div>
     <div id="integritet">
       <p class="foot-h">Integritet</p>
-      <p>Sidan använder inga kakor. Besöken räknas utan kakor och utan att du kan identifieras. Formuläret sparar och skickar inga uppgifter. Det öppnar ett mejl i ditt eget e-postprogram.</p>
+      <p>Google Analytics laddas bara om du godkänner kakor. Formuläret sparar och skickar inga uppgifter. Det öppnar ett mejl i ditt eget e-postprogram. <a href="integritet.html" data-cookie-settings>Ändra ditt val om kakor</a></p>
       <p><a href="integritet.html" aria-current="page">Integritetspolicy</a></p>
     </div>
     <div>
@@ -101,6 +105,7 @@
     </div>
   </div>
 </footer>
+<script src="/assets/analytics.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
