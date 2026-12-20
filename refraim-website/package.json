@@ -1,0 +1,8 @@
+{
+  "name": "refraim-website",
+  "private": true,
+  "description": "Statisk webbplats. Beroendet används bara av middleware.js (lösenordsskydd på Vercel).",
+  "dependencies": {
+    "@vercel/functions": "^4.0.5"
+  }
+}

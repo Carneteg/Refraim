@@ -112,3 +112,7 @@ All text ligger direkt i HTML-filerna. Färger och typsnitt anges i varje elemen
 | Blå accent | `#23466F` |
 | Orange accent | `#D08A2E` |
 
+
+## Lösenordsskydd
+
+Hela sajten kräver lösenord via `middleware.js` (HTTP Basic Auth, gratis på alla Vercel-planer). Lösenordet ligger i miljövariabeln `SITE_PASSWORD` i Vercel-projektet. Byt lösenord genom att ändra variabeln och göra en ny publicering. Saknas variabeln visas ingen sida alls. Gör sajten publik igen genom att ta bort `middleware.js` och `package.json`.
